@@ -7,6 +7,7 @@ type SyncUserInput = {
   name: string;
   email: string;
   isSuperuser: boolean;
+  isStudent: boolean;
 };
 
 export async function syncUser({
@@ -14,6 +15,7 @@ export async function syncUser({
   name,
   email,
   isSuperuser,
+  isStudent,
 }: SyncUserInput) {
   const [existing, headOf] = await Promise.all([
     prisma.user.findFirst({ where: { OR: [{ clerkId }, { email }] } }),
@@ -21,15 +23,21 @@ export async function syncUser({
   ]);
 
   // Superuser and head status come only from configuration, never from the user.
-  let role: UserRole = UserRole.STUDENT;
+  // Student or Faculty is set from the email on creation; the superuser can change it later.
+  let role: UserRole;
   let departmentId: string | null = null;
   if (isSuperuser) {
     role = UserRole.SUPERUSER;
   } else if (headOf) {
     role = UserRole.DEPARTMENT_HEAD;
     departmentId = headOf.id;
-  } else if (existing?.role === UserRole.FACULTY) {
-    role = UserRole.FACULTY;
+  } else if (
+    existing?.role === UserRole.STUDENT ||
+    existing?.role === UserRole.FACULTY
+  ) {
+    role = existing.role;
+  } else {
+    role = isStudent ? UserRole.STUDENT : UserRole.FACULTY;
   }
 
   const data = { clerkId, name, email, role, departmentId };

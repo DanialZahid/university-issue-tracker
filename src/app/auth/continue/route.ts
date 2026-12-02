@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { syncUser } from '@/db/user';
-import { isSuperuserEmail, isUniversityEmail } from '@/utils/auth-policy';
+import {
+  isStudentEmail,
+  isSuperuserEmail,
+  isUniversityEmail,
+} from '@/utils/auth-policy';
 import { homePathFor } from '@/utils/role';
 
 export async function GET(request: Request) {
@@ -24,6 +28,7 @@ export async function GET(request: Request) {
     name: clerkUser.fullName ?? email.split('@')[0],
     email: email.toLowerCase(),
     isSuperuser: isSuperuserEmail(email),
+    isStudent: isStudentEmail(email),
   });
 
   return NextResponse.redirect(new URL(homePathFor(user.role), request.url));
