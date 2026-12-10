@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   Building2,
@@ -17,6 +16,7 @@ import {
 import { getDepartmentsOverview, type DepartmentOverview } from '@/db/admin';
 import { Button } from '@/ui/common/button';
 import { Hint } from '@/ui/common/Hint';
+import { LinkTabs } from '@/ui/common/LinkTabs';
 import { HeadDialog, StaffDialog } from '@/ui/manage';
 import { DepartmentIcon } from '@/ui/shared/department';
 import { PageHeader } from '@/ui/shared/layout';
@@ -42,50 +42,6 @@ function Pill({ className, ...props }: ComponentProps<'span'>) {
   );
 }
 
-function DepartmentTabs({
-  departments,
-  activeId,
-}: {
-  departments: DepartmentOverview[];
-  activeId: string;
-}) {
-  return (
-    <nav
-      aria-label='Departments'
-      className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'
-    >
-      {departments.map((d) => {
-        const active = d.id === activeId;
-        return (
-          <Link
-            key={d.id}
-            href={`/manage/departments?department=${slug(d.name)}`}
-            aria-current={active ? 'page' : undefined}
-            scroll={false}
-            className={cn(
-              'flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:gap-2.5 sm:px-4',
-              active
-                ? 'border-primary/30 bg-primary/10 text-primary'
-                : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <DepartmentIcon name={d.name} className='size-4' />
-            <span className='truncate font-medium'>{d.name}</span>
-            <span
-              className={cn(
-                'hidden rounded-full px-2 py-0.5 text-[13px] leading-none tabular-nums sm:inline',
-                active ? 'bg-primary/15' : 'bg-muted',
-              )}
-            >
-              {d.openCount.toLocaleString('en-US')}
-            </span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
 function Stat({
   icon: Icon,
   label,
@@ -101,7 +57,7 @@ function Stat({
         <Icon className='size-4 shrink-0 text-primary' />
         {label}
       </p>
-      <p className='mt-1 text-xl font-semibold tabular-nums'>
+      <p className='mt-2 text-xl font-semibold tabular-nums'>
         {value.toLocaleString('en-US')}
       </p>
     </div>
@@ -267,7 +223,16 @@ export default async function DepartmentsPage({ searchParams }: Props) {
       />
       {active ? (
         <div className='space-y-6'>
-          <DepartmentTabs departments={overview} activeId={active.id} />
+          <LinkTabs
+            label='Departments'
+            tabs={overview.map((d) => ({
+              href: `/manage/departments?department=${slug(d.name)}`,
+              label: d.name,
+              icon: <DepartmentIcon name={d.name} />,
+              count: d.openCount,
+              active: d.id === active.id,
+            }))}
+          />
           <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
             <div className='min-w-0 space-y-6'>
               <HeadCard department={active} />
@@ -285,7 +250,7 @@ export default async function DepartmentsPage({ searchParams }: Props) {
                 />
               </div>
             </div>
-            <div className='min-w-0'>
+            <div className='min-w-0 [&>section]:h-full'>
               <StaffCard department={active} departments={departments} />
             </div>
           </div>

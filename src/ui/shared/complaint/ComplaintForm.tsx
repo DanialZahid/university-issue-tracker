@@ -9,7 +9,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { CalendarClock, History, Loader2, Send } from 'lucide-react';
+import {
+  CalendarClock,
+  CircleAlert,
+  History,
+  Loader2,
+  Send,
+} from 'lucide-react';
 import {
   submitComplaint,
   type SubmitComplaintState,
@@ -23,7 +29,6 @@ import {
   collectFieldErrors,
   complaintSchema,
 } from '@/schemas/complaint';
-import { Alert, AlertDescription } from '@/ui/common/alert';
 import { Button } from '@/ui/common/button';
 import { FormField } from '@/ui/common/FormField';
 import { Input } from '@/ui/common/input';
@@ -331,9 +336,13 @@ function FormBody({
         )}
 
         {state.status === 'error' && state.message && (
-          <Alert variant='destructive'>
-            <AlertDescription>{state.message}</AlertDescription>
-          </Alert>
+          <p
+            role='alert'
+            className='flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900'
+          >
+            <CircleAlert className='mt-0.5 size-4 shrink-0 text-red-600' />
+            {state.message}
+          </p>
         )}
 
         <FormField

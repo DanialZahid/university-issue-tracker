@@ -13,4 +13,3 @@ export { StaffDialog } from './StaffDialog';
 export { AddLocationForm } from './AddLocationForm';
 export { CategoryDialog } from './CategoryDialog';
 export { ConfirmDelete } from './ConfirmDelete';
-export { UrlTabs } from './UrlTabs';

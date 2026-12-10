@@ -18,13 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/ui/common/table';
-import { TabsContent, TabsList, TabsTrigger } from '@/ui/common/tabs';
-import {
-  AddLocationForm,
-  CategoryDialog,
-  ConfirmDelete,
-  UrlTabs,
-} from '@/ui/manage';
+import { LinkTabs } from '@/ui/common/LinkTabs';
+import { AddLocationForm, CategoryDialog, ConfirmDelete } from '@/ui/manage';
 import { DepartmentIcon } from '@/ui/shared/department';
 import { PageHeader } from '@/ui/shared/layout';
 import { NO_PLACE } from '@/schemas/complaint';
@@ -47,10 +42,10 @@ function CategoriesPanel({
   departments: { id: string; name: string }[];
 }) {
   return (
-    <section className='space-y-4 rounded-xl border bg-card p-5 shadow-xs'>
+    <section className='space-y-4'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <p className='text-sm text-muted-foreground'>
-          The department a category belongs to handles its new complaints.
+          New complaints go to the department that handles their category.
         </p>
         <CategoryDialog
           departments={departments}
@@ -62,16 +57,16 @@ function CategoriesPanel({
           }
         />
       </div>
-      <div className='overflow-x-auto rounded-lg border'>
+      <div className='overflow-x-auto rounded-xl border bg-card'>
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Category</TableHead>
+            <TableRow className='bg-muted/50 hover:bg-muted/50'>
+              <TableHead className='pl-4'>Category</TableHead>
               <TableHead>Handled by</TableHead>
               <TableHead>Effort</TableHead>
               <TableHead className='text-right'>Open</TableHead>
               <TableHead className='text-right'>Total</TableHead>
-              <TableHead className='w-24'>
+              <TableHead className='w-24 pr-4'>
                 <span className='sr-only'>Actions</span>
               </TableHead>
             </TableRow>
@@ -79,10 +74,10 @@ function CategoriesPanel({
           <TableBody>
             {categories.map((c) => (
               <TableRow key={c.id}>
-                <TableCell className='max-w-md min-w-56 whitespace-normal'>
+                <TableCell className='max-w-md min-w-56 py-3 pl-4 whitespace-normal'>
                   <p className='font-medium'>{c.name}</p>
                   {c.description && (
-                    <p className='text-sm text-muted-foreground'>
+                    <p className='mt-0.5 text-sm text-muted-foreground'>
                       {c.description}
                     </p>
                   )}
@@ -103,7 +98,7 @@ function CategoriesPanel({
                 <TableCell className='text-right tabular-nums'>
                   {c.totalCount.toLocaleString('en-US')}
                 </TableCell>
-                <TableCell>
+                <TableCell className='pr-4'>
                   <div className='flex justify-end gap-1'>
                     <CategoryDialog
                       departments={departments}
@@ -140,22 +135,23 @@ function CategoriesPanel({
 
 function LocationsPanel({ locations }: { locations: LocationOverview[] }) {
   return (
-    <section className='space-y-4 rounded-xl border bg-card p-5 shadow-xs'>
-      <div className='max-w-xl space-y-2'>
+    <section className='space-y-4'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
         <p className='text-sm text-muted-foreground'>
-          Places submitters can choose. Names can&apos;t be changed because
-          automatic detection matches them, and places in use can&apos;t be
-          deleted.
+          Places submitters can pick. Names are fixed because automatic
+          detection matches them, and places in use can&apos;t be deleted.
         </p>
         <AddLocationForm />
       </div>
-      <ul className='grid gap-2 sm:grid-cols-2 xl:grid-cols-3'>
+      <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
         {locations.map((l) => (
           <li
             key={l.id}
-            className='flex items-center gap-3 rounded-lg border px-3 py-2'
+            className='flex items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs'
           >
-            <MapPin className='size-4 shrink-0 text-muted-foreground' />
+            <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+              <MapPin className='size-4' />
+            </span>
             <div className='min-w-0 flex-1'>
               <p className='truncate font-medium'>{l.name}</p>
               <p className='text-sm text-muted-foreground'>
@@ -187,7 +183,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
   // The real superuser only; "View as" can't open this page.
   if (!(await getRealSuperuser())) notFound();
 
-  const { tab } = await searchParams;
+  const showLocations = (await searchParams).tab === 'locations';
   const [categories, locations, departments] = await Promise.all([
     getCategoriesOverview(),
     getLocationsOverview(),
@@ -201,24 +197,32 @@ export default async function CategoriesPage({ searchParams }: Props) {
         title='Categories and locations'
         description='Choose who handles each category and which places submitters can pick.'
       />
-      <UrlTabs value={tab === 'locations' ? 'locations' : 'categories'}>
-        <TabsList>
-          <TabsTrigger value='categories' className='px-3'>
-            <Tags />
-            Categories ({categories.length})
-          </TabsTrigger>
-          <TabsTrigger value='locations' className='px-3'>
-            <MapPin />
-            Locations ({locations.length})
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value='categories'>
-          <CategoriesPanel categories={categories} departments={departments} />
-        </TabsContent>
-        <TabsContent value='locations'>
+      <div className='space-y-6'>
+        <LinkTabs
+          label='Categories and locations'
+          tabs={[
+            {
+              href: '/manage/categories',
+              label: 'Categories',
+              icon: <Tags />,
+              count: categories.length,
+              active: !showLocations,
+            },
+            {
+              href: '/manage/categories?tab=locations',
+              label: 'Locations',
+              icon: <MapPin />,
+              count: locations.length,
+              active: showLocations,
+            },
+          ]}
+        />
+        {showLocations ? (
           <LocationsPanel locations={locations} />
-        </TabsContent>
-      </UrlTabs>
+        ) : (
+          <CategoriesPanel categories={categories} departments={departments} />
+        )}
+      </div>
     </>
   );
 }

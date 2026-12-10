@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createComplaint } from '@/db/complaint';
 import { complaintSchema, collectFieldErrors } from '@/schemas/complaint';
@@ -66,7 +67,13 @@ export async function submitComplaint(
 
   const ticketNumber = await createComplaint(parsed.data, user.id, images.data);
   if (ticketNumber === null) {
-    return { status: 'error', message: 'Invalid category or location.' };
+    // The category or location was deleted after the form loaded; reload the options.
+    revalidatePath('/complaints/new');
+    return {
+      status: 'error',
+      message:
+        'The chosen category or location is no longer available. Choose another and submit again.',
+    };
   }
 
   redirect(`/complaints/${formatTicketNumber(ticketNumber)}?submitted=1`);
