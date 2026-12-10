@@ -152,7 +152,7 @@ function StaffCard({
           departmentId={d.id}
           departments={departments}
           trigger={
-            <Button variant='outline' size='sm'>
+            <Button size='sm'>
               <UserPlus />
               Add staff
             </Button>

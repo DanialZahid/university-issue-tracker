@@ -43,14 +43,14 @@ function CategoriesPanel({
 }) {
   return (
     <section className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
+      <div className='space-y-3'>
         <p className='text-sm text-muted-foreground'>
           New complaints go to the department that handles their category.
         </p>
         <CategoryDialog
           departments={departments}
           trigger={
-            <Button size='sm'>
+            <Button>
               <Plus />
               Add category
             </Button>
@@ -136,7 +136,7 @@ function CategoriesPanel({
 function LocationsPanel({ locations }: { locations: LocationOverview[] }) {
   return (
     <section className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
+      <div className='space-y-3'>
         <p className='text-sm text-muted-foreground'>
           Places submitters can pick. Names are fixed because automatic
           detection matches them, and places in use can&apos;t be deleted.
