@@ -14,7 +14,11 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   exact?: boolean;
+  // Items with a group are listed under that heading, after the main menu.
+  group?: string;
 };
+
+export const SETTINGS_GROUP = 'Platform settings';
 
 export const submitItem: NavItem = {
   label: 'Submit a complaint',
@@ -53,6 +57,11 @@ export const navItems: Record<NavVariant, NavItem[]> = {
   ],
   manage: managerItems(),
   superuser: managerItems([
-    { label: 'Departments', href: '/manage/departments', icon: Building2 },
+    {
+      label: 'Departments',
+      href: '/manage/departments',
+      icon: Building2,
+      group: SETTINGS_GROUP,
+    },
   ]),
 };
