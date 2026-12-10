@@ -19,6 +19,9 @@ function crumbsFor(pathname: string, back: string | null): Crumb[] {
       ),
     };
     if (parts[1] === 'insights') return [{ label: 'Insights' }];
+    if (parts[1] === 'departments') {
+      return [{ label: 'Departments and staff' }];
+    }
     if (parts[1] === 'complaints' && parts[2]) {
       return [dashboard, { label: parts[2].toUpperCase() }];
     }

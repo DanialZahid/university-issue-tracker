@@ -32,7 +32,13 @@ export async function AppShell({ user, children }: AppShellProps) {
   return (
     <SidebarProvider>
       <AppSidebar
-        variant={isManager(user.role) ? 'manage' : 'user'}
+        variant={
+          user.role === UserRole.SUPERUSER
+            ? 'superuser'
+            : isManager(user.role)
+              ? 'manage'
+              : 'user'
+        }
         userName={user.name}
         userEmail={user.email}
         role={user.role}

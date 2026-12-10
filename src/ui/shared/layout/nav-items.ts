@@ -1,4 +1,5 @@
 import {
+  Building2,
   ChartNoAxesCombined,
   ClipboardList,
   FilePlus2,
@@ -6,7 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type NavVariant = 'manage' | 'user';
+export type NavVariant = 'manage' | 'superuser' | 'user';
 
 export type NavItem = {
   label: string;
@@ -26,6 +27,21 @@ export const primaryAction: Partial<Record<NavVariant, NavItem>> = {
   user: submitItem,
 };
 
+function managerItems(extra: NavItem[] = []): NavItem[] {
+  return [
+    { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
+    { label: 'Insights', href: '/manage/insights', icon: ChartNoAxesCombined },
+    ...extra,
+    {
+      label: 'My complaints',
+      href: '/complaints',
+      icon: ClipboardList,
+      exact: true,
+    },
+    submitItem,
+  ];
+}
+
 export const navItems: Record<NavVariant, NavItem[]> = {
   user: [
     {
@@ -35,15 +51,8 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       exact: true,
     },
   ],
-  manage: [
-    { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
-    { label: 'Insights', href: '/manage/insights', icon: ChartNoAxesCombined },
-    {
-      label: 'My complaints',
-      href: '/complaints',
-      icon: ClipboardList,
-      exact: true,
-    },
-    submitItem,
-  ],
+  manage: managerItems(),
+  superuser: managerItems([
+    { label: 'Departments', href: '/manage/departments', icon: Building2 },
+  ]),
 };

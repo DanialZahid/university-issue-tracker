@@ -8,3 +8,5 @@ export { ForwardForm } from './ForwardForm';
 export { NoteForm } from './NoteForm';
 export { TrendChart } from './TrendChart';
 export { BreakdownBars } from './BreakdownBars';
+export { HeadDialog } from './HeadDialog';
+export { StaffDialog } from './StaffDialog';
