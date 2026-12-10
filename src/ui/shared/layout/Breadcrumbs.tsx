@@ -19,6 +19,9 @@ function crumbsFor(pathname: string, back: string | null): Crumb[] {
       ),
     };
     if (parts[1] === 'insights') return [{ label: 'Insights' }];
+    if (parts[1] === 'categories') {
+      return [{ label: 'Categories and locations' }];
+    }
     if (parts[1] === 'departments') {
       return [{ label: 'Departments and staff' }];
     }

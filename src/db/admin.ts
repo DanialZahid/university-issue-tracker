@@ -2,7 +2,8 @@ import 'server-only';
 import { prisma } from '@/db/client';
 import { Prisma } from '@/generated/prisma/client';
 import { UserRole } from '@/generated/prisma/enums';
-import type { HeadInput, StaffInput } from '@/schemas/admin';
+import type { CategoryInput, HeadInput, StaffInput } from '@/schemas/admin';
+import { NO_PLACE } from '@/schemas/complaint';
 import {
   isStudentEmail,
   isSuperuserEmail,
@@ -198,4 +199,162 @@ export async function saveStaffMember({
     throw error;
   }
   return 'ok';
+}
+
+export async function getCategoriesOverview() {
+  const [categories, openCounts] = await Promise.all([
+    prisma.category.findMany({
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        baseEffortMinutes: true,
+        department: { select: { id: true, name: true } },
+        _count: { select: { complaints: true } },
+      },
+    }),
+    prisma.complaint.groupBy({
+      by: ['categoryId'],
+      where: OPEN,
+      _count: { _all: true },
+    }),
+  ]);
+  const open = new Map(openCounts.map((c) => [c.categoryId, c._count._all]));
+  return categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    description: c.description ?? '',
+    effortMinutes: c.baseEffortMinutes,
+    departmentId: c.department.id,
+    departmentName: c.department.name,
+    totalCount: c._count.complaints,
+    openCount: open.get(c.id) ?? 0,
+  }));
+}
+
+export type CategoryOverview = Awaited<
+  ReturnType<typeof getCategoriesOverview>
+>[number];
+
+export async function getLocationsOverview() {
+  const locations = await prisma.location.findMany({
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, _count: { select: { complaints: true } } },
+  });
+  return locations.map((l) => ({
+    id: l.id,
+    name: l.name,
+    totalCount: l._count.complaints,
+  }));
+}
+
+export type LocationOverview = Awaited<
+  ReturnType<typeof getLocationsOverview>
+>[number];
+
+export type CatalogOutcome =
+  'ok' | 'unchanged' | 'not-found' | 'name-taken' | 'in-use';
+
+function isUniqueError(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
+
+export async function saveCategoryRecord({
+  id,
+  name,
+  departmentId,
+  description,
+  effortMinutes,
+}: CategoryInput): Promise<CatalogOutcome> {
+  const department = await prisma.department.findUnique({
+    where: { id: departmentId },
+    select: { id: true },
+  });
+  if (!department) return 'not-found';
+  const data = {
+    departmentId,
+    description: description || null,
+    baseEffortMinutes: effortMinutes,
+  };
+
+  if (id) {
+    const existing = await prisma.category.findUnique({ where: { id } });
+    if (!existing) return 'not-found';
+    if (
+      existing.departmentId === data.departmentId &&
+      existing.description === data.description &&
+      existing.baseEffortMinutes === data.baseEffortMinutes
+    ) {
+      return 'unchanged';
+    }
+    // Names stay fixed: detection and routing match categories by name.
+    await prisma.category.update({ where: { id }, data });
+    return 'ok';
+  }
+
+  const clash = await prisma.category.findFirst({
+    where: { name: { equals: name, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  if (clash) return 'name-taken';
+  try {
+    await prisma.category.create({ data: { ...data, name } });
+  } catch (error) {
+    if (isUniqueError(error)) return 'name-taken';
+    throw error;
+  }
+  return 'ok';
+}
+
+export async function deleteCategoryRecord(
+  id: string,
+): Promise<CatalogOutcome> {
+  const category = await prisma.category.findUnique({
+    where: { id },
+    select: { _count: { select: { complaints: true } } },
+  });
+  if (!category) return 'not-found';
+  if (category._count.complaints > 0) return 'in-use';
+  await prisma.category.delete({ where: { id } });
+  return 'ok';
+}
+
+export async function addLocationRecord(name: string): Promise<CatalogOutcome> {
+  const clash = await prisma.location.findFirst({
+    where: { name: { equals: name, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  if (clash) return 'name-taken';
+  try {
+    await prisma.location.create({ data: { name } });
+  } catch (error) {
+    if (isUniqueError(error)) return 'name-taken';
+    throw error;
+  }
+  return 'ok';
+}
+
+export async function deleteLocationRecord(
+  id: string,
+): Promise<CatalogOutcome> {
+  const location = await prisma.location.findUnique({
+    where: { id },
+    select: { name: true, _count: { select: { complaints: true } } },
+  });
+  if (!location) return 'not-found';
+  if (location.name === NO_PLACE) return 'in-use';
+  if (location._count.complaints > 0) return 'in-use';
+  await prisma.location.delete({ where: { id } });
+  return 'ok';
+}
+
+export function getDepartmentOptions() {
+  return prisma.department.findMany({
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true },
+  });
 }

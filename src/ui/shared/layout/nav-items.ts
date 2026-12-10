@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FilePlus2,
   LayoutDashboard,
+  Tags,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -61,6 +62,12 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       label: 'Departments',
       href: '/manage/departments',
       icon: Building2,
+      group: SETTINGS_GROUP,
+    },
+    {
+      label: 'Categories and locations',
+      href: '/manage/categories',
+      icon: Tags,
       group: SETTINGS_GROUP,
     },
   ]),
