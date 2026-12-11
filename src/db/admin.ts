@@ -358,3 +358,109 @@ export function getDepartmentOptions() {
     select: { id: true, name: true },
   });
 }
+
+export const USERS_PAGE_SIZE = 25;
+
+const ROLE_FILTERS = {
+  students: UserRole.STUDENT,
+  faculty: UserRole.FACULTY,
+  heads: UserRole.DEPARTMENT_HEAD,
+  superusers: UserRole.SUPERUSER,
+} as const;
+
+export type RoleFilter = keyof typeof ROLE_FILTERS;
+
+export function isRoleFilter(value: string | undefined): value is RoleFilter {
+  return Boolean(value && value in ROLE_FILTERS);
+}
+
+export async function getUsersPage({
+  q,
+  role,
+  page,
+}: {
+  q: string;
+  role?: RoleFilter;
+  page: number;
+}) {
+  // Synthetic seed accounts are never listed.
+  const real: Prisma.UserWhereInput = {
+    NOT: { clerkId: { startsWith: 'seed_' } },
+  };
+  const search: Prisma.UserWhereInput = q
+    ? {
+        OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+        ],
+      }
+    : {};
+  const where: Prisma.UserWhereInput = {
+    AND: [real, search, role ? { role: ROLE_FILTERS[role] } : {}],
+  };
+
+  const [users, total, byRole] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      skip: (page - 1) * USERS_PAGE_SIZE,
+      take: USERS_PAGE_SIZE,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        department: { select: { name: true } },
+        _count: { select: { complaints: true } },
+      },
+    }),
+    prisma.user.count({ where }),
+    prisma.user.groupBy({
+      by: ['role'],
+      where: { AND: [real, search] },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const counts = new Map(byRole.map((r) => [r.role, r._count._all]));
+  return {
+    total,
+    counts: {
+      all: byRole.reduce((sum, r) => sum + r._count._all, 0),
+      students: counts.get(UserRole.STUDENT) ?? 0,
+      faculty: counts.get(UserRole.FACULTY) ?? 0,
+      heads: counts.get(UserRole.DEPARTMENT_HEAD) ?? 0,
+      superusers: counts.get(UserRole.SUPERUSER) ?? 0,
+    },
+    users: users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      joinedAt: u.createdAt,
+      departmentName: u.department?.name ?? null,
+      complaintCount: u._count.complaints,
+    })),
+  };
+}
+
+export type UserRow = Awaited<ReturnType<typeof getUsersPage>>['users'][number];
+
+// Only Student and Faculty are set here; heads and superusers come from configuration.
+export async function setUserRole(
+  userId: string,
+  role: 'STUDENT' | 'FACULTY',
+): Promise<CatalogOutcome> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (!user) return 'not-found';
+  if (user.role !== UserRole.STUDENT && user.role !== UserRole.FACULTY) {
+    return 'in-use';
+  }
+  if (user.role === role) return 'unchanged';
+  await prisma.user.update({ where: { id: userId }, data: { role } });
+  return 'ok';
+}

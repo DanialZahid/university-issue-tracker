@@ -13,3 +13,5 @@ export { StaffDialog } from './StaffDialog';
 export { CategoryDialog } from './CategoryDialog';
 export { ConfirmDelete } from './ConfirmDelete';
 export { LocationDialog } from './LocationDialog';
+export { RoleDialog } from './RoleDialog';
+export { UserSearch } from './UserSearch';

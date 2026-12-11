@@ -5,6 +5,7 @@ import {
   FilePlus2,
   LayoutDashboard,
   Tags,
+  UserCog,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -68,6 +69,12 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       label: 'Categories and locations',
       href: '/manage/categories',
       icon: Tags,
+      group: SETTINGS_GROUP,
+    },
+    {
+      label: 'Users and roles',
+      href: '/manage/users',
+      icon: UserCog,
       group: SETTINGS_GROUP,
     },
   ]),

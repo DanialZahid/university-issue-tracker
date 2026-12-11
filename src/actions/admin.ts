@@ -7,6 +7,7 @@ import {
   deleteLocationRecord,
   saveCategoryRecord,
   saveStaffMember,
+  setUserRole,
   updateDepartmentHead,
   type AdminOutcome,
   type CatalogOutcome,
@@ -160,4 +161,25 @@ export async function removeLocation(
   if (blocked) return blocked;
   const outcome = await deleteLocationRecord(String(formData.get('id') ?? ''));
   return finish(outcome, 'Location deleted.', CATALOG);
+}
+
+export async function changeUserRole(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const blocked = await denied();
+  if (blocked) return blocked;
+  const role = formData.get('role');
+  if (role !== 'STUDENT' && role !== 'FACULTY') {
+    return { status: 'error', message: 'Choose Student or Faculty.' };
+  }
+  const outcome = await setUserRole(String(formData.get('userId') ?? ''), role);
+  if (outcome === 'in-use') {
+    return {
+      status: 'error',
+      message:
+        "Head and superuser roles are set elsewhere and can't be changed here.",
+    };
+  }
+  return finish(outcome, 'Role saved.', '/manage/users');
 }
