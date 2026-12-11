@@ -19,7 +19,7 @@ import {
   TableRow,
 } from '@/ui/common/table';
 import { LinkTabs } from '@/ui/common/LinkTabs';
-import { AddLocationForm, CategoryDialog, ConfirmDelete } from '@/ui/manage';
+import { CategoryDialog, ConfirmDelete, LocationDialog } from '@/ui/manage';
 import { DepartmentIcon } from '@/ui/shared/department';
 import { PageHeader } from '@/ui/shared/layout';
 import { NO_PLACE } from '@/schemas/complaint';
@@ -141,7 +141,7 @@ function LocationsPanel({ locations }: { locations: LocationOverview[] }) {
           Places submitters can pick. Names are fixed because automatic
           detection matches them, and places in use can&apos;t be deleted.
         </p>
-        <AddLocationForm />
+        <LocationDialog />
       </div>
       <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
         {locations.map((l) => (

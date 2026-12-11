@@ -10,6 +10,6 @@ export { TrendChart } from './TrendChart';
 export { BreakdownBars } from './BreakdownBars';
 export { HeadDialog } from './HeadDialog';
 export { StaffDialog } from './StaffDialog';
-export { AddLocationForm } from './AddLocationForm';
 export { CategoryDialog } from './CategoryDialog';
 export { ConfirmDelete } from './ConfirmDelete';
+export { LocationDialog } from './LocationDialog';
