@@ -3,14 +3,12 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import {
   ArrowLeft,
-  CircleHelp,
   History as HistoryIcon,
   MessageCircle,
   MessageSquareWarning,
 } from 'lucide-react';
 import { getComplaintForSubmitter } from '@/db/complaint';
 import { markReplyNotificationsRead } from '@/db/notifications';
-import { Alert, AlertDescription, AlertTitle } from '@/ui/common/alert';
 import { Button } from '@/ui/common/button';
 import { CopyButton } from '@/ui/common/CopyButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
@@ -18,6 +16,7 @@ import {
   ComplaintImages,
   ComplaintSummary,
   ComplaintTimeline,
+  InfoRequestBanner,
   SubmittedBanner,
   SubmitterUpdateDialog,
   WithdrawDialog,
@@ -105,21 +104,26 @@ export default async function ComplaintDetailPage({
         )}
 
         {waiting && (
-          <Alert>
-            <CircleHelp />
-            <AlertTitle>The department needs more information</AlertTitle>
-            <AlertDescription>
-              {request?.note ?? 'Open the messages below to see the request.'}
-            </AlertDescription>
-          </Alert>
+          <InfoRequestBanner
+            title='The department needs more information'
+            message={request?.note ?? 'See the messages below for the request.'}
+            action={
+              <SubmitterUpdateDialog
+                ticketNumber={complaint.ticketNumber}
+                answering
+              />
+            }
+          />
         )}
 
         {open && (
           <div className='flex flex-wrap gap-2'>
-            <SubmitterUpdateDialog
-              ticketNumber={complaint.ticketNumber}
-              answering={waiting}
-            />
+            {!waiting && (
+              <SubmitterUpdateDialog
+                ticketNumber={complaint.ticketNumber}
+                answering={false}
+              />
+            )}
             <WithdrawDialog ticketNumber={complaint.ticketNumber} />
           </div>
         )}

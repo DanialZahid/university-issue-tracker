@@ -31,4 +31,7 @@ export type ComplaintRow = {
   href: string;
   replyCount?: number;
   replyUnread?: boolean;
+  infoRequestedAt?: Date | null;
+  withdrawnAt?: Date | null;
+  audience?: 'manager' | 'submitter';
 };

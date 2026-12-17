@@ -5,6 +5,7 @@ import { cn } from '@/utils/cn';
 import { formatAge, formatDateTime, isoDate } from '@/utils/date';
 import { formatTicketNumber } from '@/utils/ticket';
 import type { ComplaintRow } from './list-view';
+import { ComplaintFlags } from './ComplaintFlags';
 import { PriorityBadge } from './PriorityBadge';
 import { ReplyBadge } from './ReplyBadge';
 import { StatusBadge } from './StatusBadge';
@@ -35,6 +36,11 @@ export function ComplaintCompactList({ rows }: { rows: ComplaintRow[] }) {
               <span className='flex min-w-0 flex-1 items-center gap-2 font-medium'>
                 <TruncatedText>{c.title}</TruncatedText>
                 <ReplyBadge count={c.replyCount ?? 0} unread={c.replyUnread} />
+                <ComplaintFlags
+                  infoRequestedAt={c.infoRequestedAt}
+                  withdrawnAt={c.withdrawnAt}
+                  audience={c.audience ?? 'manager'}
+                />
               </span>
               <span className='hidden w-56 min-w-0 text-xs text-muted-foreground lg:block'>
                 <TruncatedText>{where}</TruncatedText>

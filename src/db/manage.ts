@@ -81,6 +81,7 @@ function sharedWhere(filters: QueueFilters): Prisma.ComplaintWhereInput[] {
     searchWhere(filters.q),
     filters.category ? { categoryId: filters.category } : {},
     filters.location ? { locationId: filters.location } : {},
+    filters.info ? { infoRequestedAt: { not: null } } : {},
     dateWhere(filters.from, filters.to),
   ];
 }
@@ -199,6 +200,8 @@ export async function listQueue(
         priority: true,
         locationDetail: true,
         createdAt: true,
+        infoRequestedAt: true,
+        withdrawnAt: true,
         category: { select: { name: true } },
         location: { select: { name: true } },
         department: { select: { name: true } },

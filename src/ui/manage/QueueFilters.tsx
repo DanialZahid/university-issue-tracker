@@ -22,6 +22,8 @@ type Props = {
   departments: Option[];
   statusOptions?: Option[];
   defaultStatus?: string;
+  // Wording of the info request filter: submitters see "Needs my answer".
+  audience?: 'manager' | 'submitter';
   // Hides priority/category/location/date behind a "More filters" toggle,
   // auto-expanded when one of them is already set. For simpler pages (My
   // complaints) so search + status isn't buried under four more selects.
@@ -103,6 +105,7 @@ export function QueueFilters({
   departments,
   statusOptions = STATUS_OPTIONS,
   defaultStatus = 'OPEN',
+  audience = 'manager',
   compact = false,
 }: Props) {
   const router = useRouter();
@@ -114,10 +117,10 @@ export function QueueFilters({
       !compact ||
       Boolean(
         params.get('priority') ||
-          params.get('category') ||
-          params.get('location') ||
-          params.get('department') ||
-          params.get('from'),
+        params.get('category') ||
+        params.get('location') ||
+        params.get('department') ||
+        params.get('from'),
       ),
   );
 
@@ -163,6 +166,15 @@ export function QueueFilters({
     return () => clearTimeout(id);
   }, [text, urlQ]);
 
+  const infoOptions: Option[] = [
+    { value: ANY, label: 'Any info status' },
+    {
+      value: 'WAITING',
+      label:
+        audience === 'submitter' ? 'Needs my answer' : 'Waiting for submitter',
+    },
+  ];
+
   const chips: Chip[] = [];
   const status = params.get('status');
   if (status) {
@@ -170,6 +182,14 @@ export function QueueFilters({
       key: 'status',
       label: `Status: ${labelOf(statusOptions, status)}`,
       clear: { status: null },
+    });
+  }
+  const info = params.get('info');
+  if (info) {
+    chips.push({
+      key: 'info',
+      label: `Info requests: ${labelOf(infoOptions, info)}`,
+      clear: { info: null },
     });
   }
   const priority = params.get('priority');
@@ -267,6 +287,12 @@ export function QueueFilters({
           value={status ?? defaultStatus}
           options={statusOptions}
           onChange={(v) => setParams({ status: v })}
+        />
+        <FilterSelect
+          label='Info requests'
+          value={info ?? ANY}
+          options={infoOptions}
+          onChange={(v) => setParams({ info: v })}
         />
         {compact && (
           <Button

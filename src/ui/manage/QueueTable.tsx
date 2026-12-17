@@ -12,6 +12,7 @@ import {
 } from '@/ui/common/table';
 import {
   ComplaintCompactList,
+  ComplaintFlags,
   ComplaintListItem,
   PriorityBadge,
   ReplyBadge,
@@ -47,6 +48,7 @@ export function QueueTable({
 }: Props) {
   const back = withQuery('', query).slice(1) || undefined;
   const mine = basePath === '/complaints';
+  const audience = mine ? 'submitter' : 'manager';
   const hrefFor = (ticket: string) =>
     mine
       ? `/complaints/${ticket}`
@@ -68,6 +70,9 @@ export function QueueTable({
           createdAt={c.createdAt}
           replyCount={c.replyCount}
           replyUnread={c.replyUnread}
+          infoRequestedAt={c.infoRequestedAt}
+          withdrawnAt={c.withdrawnAt}
+          audience={audience}
         />
       ))}
     </ul>
@@ -89,6 +94,9 @@ export function QueueTable({
           href: hrefFor(formatTicketNumber(c.ticketNumber)),
           replyCount: c.replyCount,
           replyUnread: c.replyUnread,
+          infoRequestedAt: c.infoRequestedAt,
+          withdrawnAt: c.withdrawnAt,
+          audience,
         }))}
       />
     );
@@ -156,16 +164,18 @@ export function QueueTable({
                     </Link>
                   </TableCell>
                   <TableCell className='max-w-0 whitespace-normal'>
-                    <div className='flex items-center gap-2'>
+                    <div className='flex flex-wrap items-center gap-2'>
                       <Link
                         href={hrefFor(ticket)}
                         className='font-medium hover:text-primary hover:underline'
                       >
                         {c.title}
                       </Link>
-                      <ReplyBadge
-                        count={c.replyCount}
-                        unread={c.replyUnread}
+                      <ReplyBadge count={c.replyCount} unread={c.replyUnread} />
+                      <ComplaintFlags
+                        infoRequestedAt={c.infoRequestedAt}
+                        withdrawnAt={c.withdrawnAt}
+                        audience={audience}
                       />
                     </div>
                     <TruncatedText className='mt-0.5 text-xs text-muted-foreground'>

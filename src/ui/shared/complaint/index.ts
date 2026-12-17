@@ -9,6 +9,8 @@ export { SubmittedBanner } from './SubmittedBanner';
 export { SubmitGuide } from './SubmitGuide';
 export { ComplaintCompactList } from './ComplaintCompactList';
 export { ReplyBadge } from './ReplyBadge';
+export { ComplaintFlags } from './ComplaintFlags';
+export { InfoRequestBanner } from './InfoRequestBanner';
 export { ComplaintImages, type ComplaintImage } from './ComplaintImages';
 export { SubmitterUpdateDialog } from './SubmitterUpdateDialog';
 export { WithdrawDialog } from './WithdrawDialog';

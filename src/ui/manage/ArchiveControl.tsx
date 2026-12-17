@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { toggleArchive, type ManageActionState } from '@/actions/manage';
 import { Button } from '@/ui/common/button';
+import { Label } from '@/ui/common/label';
 import { ActionMessage } from './ComplaintActions';
 import { submitWithoutReset } from './form-submit';
 
@@ -16,14 +17,23 @@ export function ArchiveControl({ ticketNumber, archived, resolved }: Props) {
 
   if (!archived && !resolved) {
     return (
-      <p className='text-sm text-muted-foreground'>
-        Resolve this complaint to archive it.
-      </p>
+      <div className='space-y-2'>
+        <Label>Archive</Label>
+        <Button variant='outline' className='w-full' disabled>
+          <Archive />
+          Archive
+        </Button>
+        <p className='text-xs text-muted-foreground'>
+          Resolve this complaint first. Archived complaints leave the active
+          queue but stay viewable.
+        </p>
+      </div>
     );
   }
 
   return (
     <form onSubmit={submitWithoutReset(formAction)} className='space-y-2'>
+      <Label>Archive</Label>
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       <input
         type='hidden'

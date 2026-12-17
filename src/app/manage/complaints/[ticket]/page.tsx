@@ -23,6 +23,7 @@ import {
   ComplaintSummary,
   ComplaintTimeline,
   DetailItem,
+  InfoRequestBanner,
 } from '@/ui/shared/complaint';
 import { PageHeader } from '@/ui/shared/layout';
 import { BackdropTone } from '@/ui/shared/layout/BackdropTone';
@@ -36,7 +37,8 @@ import {
   RequestInfoDialog,
 } from '@/ui/manage';
 import { backQuery } from '@/schemas/queue-filters';
-import { formatDateTime, isoDate } from '@/utils/date';
+import { formatDateTime, formatRecent, isoDate } from '@/utils/date';
+import { Hint } from '@/ui/common/Hint';
 import { withQuery } from '@/utils/query';
 import { requireManager } from '@/utils/session';
 import { formatTicketNumber, parseTicketNumber } from '@/utils/ticket';
@@ -78,6 +80,9 @@ export default async function ManageComplaintPage({
   );
 
   const archived = complaint.archivedAt !== null;
+  const request = complaint.infoRequestedAt
+    ? complaint.auditLogs.findLast((e) => e.action === 'INFO_REQUESTED')
+    : undefined;
 
   return (
     <>
@@ -98,6 +103,27 @@ export default async function ManageComplaintPage({
           Back to dashboard
         </Link>
       </Button>
+
+      {complaint.infoRequestedAt && !archived && (
+        <div className='mb-6'>
+          <InfoRequestBanner
+            title='Waiting for the submitter'
+            message={request?.note}
+            meta={
+              <>
+                Asked{' '}
+                <Hint label={formatDateTime(complaint.infoRequestedAt)}>
+                  <time dateTime={isoDate(complaint.infoRequestedAt)}>
+                    {formatRecent(complaint.infoRequestedAt)}
+                  </time>
+                </Hint>
+                {request?.performedBy ? ` by ${request.performedBy.name}` : ''}.
+                They are notified and can answer from their complaint page.
+              </>
+            }
+          />
+        </div>
+      )}
 
       <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]'>
         <div className='space-y-6'>

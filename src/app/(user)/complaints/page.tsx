@@ -64,6 +64,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
     priority: filters.priority,
     category: filters.category,
     location: filters.location,
+    info: filters.info,
     q: filters.q,
     from: filters.from,
     to: filters.to,
@@ -143,6 +144,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
             departments={[]}
             statusOptions={MINE_STATUS_OPTIONS}
             defaultStatus='ANY'
+            audience='submitter'
             compact
           />
           <ResultsBar

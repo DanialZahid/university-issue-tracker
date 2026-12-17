@@ -65,6 +65,7 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
     priority: filters.priority,
     category: filters.category,
     location: filters.location,
+    info: filters.info,
     department: isSuperuser ? filters.department : undefined,
     q: filters.q || undefined,
     from: filters.from,
