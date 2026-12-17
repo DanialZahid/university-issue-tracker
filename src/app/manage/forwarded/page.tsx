@@ -156,6 +156,7 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
                   defaultSize={DEFAULT_PAGE_SIZE}
                   sizeCookie={FORWARDED_SIZE_COOKIE}
                   view={{ value: view, cookie: VIEW_COOKIES.forwarded }}
+                  sort={{ value: filters.sort, dir: filters.dir }}
                 />
                 <QueueTable
                   view={view}

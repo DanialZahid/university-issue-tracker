@@ -202,6 +202,7 @@ export default async function DepartmentDashboardPage({ searchParams }: Props) {
               defaultSize={DEFAULT_PAGE_SIZE}
               sizeCookie={PAGE_SIZE_COOKIE}
               view={{ value: view, cookie: VIEW_COOKIES.queue }}
+              sort={{ value: filters.sort, dir: filters.dir }}
             />
             <QueueTable
               view={view}

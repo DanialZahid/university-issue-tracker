@@ -143,6 +143,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
             defaultSize={DEFAULT_PAGE_SIZE}
             sizeCookie={MINE_SIZE_COOKIE}
             view={{ value: view, cookie: VIEW_COOKIES.mine }}
+            sort={{ value: filters.sort, dir: filters.dir }}
           />
           {queue.items.length === 0 ? (
             <EmptyState
