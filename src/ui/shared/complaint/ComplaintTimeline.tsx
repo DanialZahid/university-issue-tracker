@@ -7,6 +7,7 @@ import {
   FilePlus2,
   Flag,
   Loader,
+  MessageCircle,
   Send,
   StickyNote,
   type LucideIcon,
@@ -55,7 +56,10 @@ function visual(event: TimelineEvent): { icon: LucideIcon; tone: string } {
     case 'PRIORITY_CHANGED':
       return { icon: Flag, tone: 'bg-violet-100 text-violet-800' };
     case 'NOTE_ADDED':
-      return { icon: StickyNote, tone: NOTE };
+      return {
+        icon: event.toValue === 'VISIBLE' ? MessageCircle : StickyNote,
+        tone: NOTE,
+      };
     case 'ARCHIVED':
       return { icon: Archive, tone: NEUTRAL };
     case 'UNARCHIVED':
@@ -86,7 +90,9 @@ function describe(event: TimelineEvent): string {
         ? `Priority changed from ${priorityLabel(event.fromValue)} to ${priorityLabel(event.toValue)}`
         : `Priority set to ${priorityLabel(event.toValue)}`;
     case 'NOTE_ADDED':
-      return 'Internal note added';
+      return event.toValue === 'VISIBLE'
+        ? 'Replied to submitter'
+        : 'Internal note added';
     case 'ARCHIVED':
       return 'Archived';
     case 'UNARCHIVED':
@@ -131,7 +137,7 @@ export function ComplaintTimeline({ events, showActor = false }: Props) {
                 </time>
                 {showActor && actor ? ` · ${actor}` : ''}
               </p>
-              {showActor && event.note && !automatic && (
+              {event.note && !automatic && (
                 <p className='mt-2 rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap'>
                   {event.note}
                 </p>

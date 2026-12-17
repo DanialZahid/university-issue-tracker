@@ -135,7 +135,7 @@ export async function forwardToDepartment(
   return finish(outcome, ticketNumber, 'Complaint forwarded.');
 }
 
-export async function addInternalNote(
+export async function addComplaintNote(
   _prev: ManageActionState,
   formData: FormData,
 ): Promise<ManageActionState> {
@@ -143,13 +143,18 @@ export async function addInternalNote(
   const parsed = noteSchema.safeParse({
     ticketNumber: formData.get('ticketNumber'),
     note: String(formData.get('note') ?? ''),
+    visibility: formData.get('visible') ? 'VISIBLE' : 'INTERNAL',
   });
   if (!parsed.success)
     return { status: 'error', message: firstIssue(parsed.error) };
 
-  const { ticketNumber, note } = parsed.data;
-  const outcome = await addNote(user, ticketNumber, note);
-  return finish(outcome, ticketNumber, 'Note added.');
+  const { ticketNumber, note, visibility } = parsed.data;
+  const outcome = await addNote(user, ticketNumber, note, visibility);
+  return finish(
+    outcome,
+    ticketNumber,
+    visibility === 'VISIBLE' ? 'Reply sent.' : 'Note added.',
+  );
 }
 
 export async function toggleArchive(

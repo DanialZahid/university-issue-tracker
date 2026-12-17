@@ -35,6 +35,7 @@ export const noteSchema = z.object({
     .trim()
     .min(1, 'Write a note first.')
     .max(1000, 'Keep notes under 1,000 characters.'),
+  visibility: z.enum(['INTERNAL', 'VISIBLE']).catch('INTERNAL'),
 });
 
 export const archiveSchema = z.object({

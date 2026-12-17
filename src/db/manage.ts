@@ -475,10 +475,13 @@ export async function forwardComplaint(
   return outcome;
 }
 
+export type NoteVisibility = 'INTERNAL' | 'VISIBLE';
+
 export async function addNote(
   user: ActingUser,
   ticketNumber: number,
   note: string,
+  visibility: NoteVisibility,
 ): Promise<UpdateOutcome> {
   const c = await findEditable(user, ticketNumber);
   if (!c) return 'not-found';
@@ -486,10 +489,23 @@ export async function addNote(
     data: {
       action: 'NOTE_ADDED',
       note,
+      // Reuses toValue (otherwise unused on this action) to mark the note
+      // visible to the submitter, so no schema change is needed for it.
+      toValue: visibility,
       complaintId: c.id,
       performedById: user.id,
     },
   });
+  if (visibility === 'VISIBLE') {
+    await notify([
+      {
+        userId: c.submittedById,
+        type: 'STATUS_CHANGED',
+        message: `${formatTicketNumber(ticketNumber)} got a reply: ${c.title}.`,
+        complaintId: c.id,
+      },
+    ]);
+  }
   return 'ok';
 }
 

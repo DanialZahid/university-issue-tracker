@@ -160,12 +160,14 @@ export async function createComplaint(
 }
 
 // Matches on ticket AND submitter, so another user's ticket simply returns null.
-// Only submitter-safe history is selected: no notes, no priority changes.
+// Submitter-safe history only: no priority changes, and notes only when a
+// manager marked them visible (forward reasons and internal notes are
+// stripped out below, never just left to the `note` field's presence).
 export async function getComplaintForSubmitter(
   ticketNumber: number,
   userId: string,
 ) {
-  return prisma.complaint.findFirst({
+  const complaint = await prisma.complaint.findFirst({
     where: { ticketNumber, submittedById: userId },
     select: {
       ticketNumber: true,
@@ -181,18 +183,31 @@ export async function getComplaintForSubmitter(
       department: { select: { name: true } },
       attachments: ATTACHMENT_SELECT,
       auditLogs: {
-        where: { action: { in: ['CREATED', 'ASSIGNED', 'STATUS_CHANGED'] } },
+        where: {
+          OR: [
+            { action: { in: ['CREATED', 'ASSIGNED', 'STATUS_CHANGED'] } },
+            { action: 'NOTE_ADDED', toValue: 'VISIBLE' },
+          ],
+        },
         orderBy: [{ createdAt: 'asc' }, { action: 'asc' }],
         select: {
           id: true,
           action: true,
           fromValue: true,
           toValue: true,
+          note: true,
           createdAt: true,
         },
       },
     },
   });
+  if (!complaint) return null;
+  return {
+    ...complaint,
+    auditLogs: complaint.auditLogs.map((log) =>
+      log.action === 'NOTE_ADDED' ? log : { ...log, note: null },
+    ),
+  };
 }
 
 export async function getUserStatusCounts(userId: string) {
