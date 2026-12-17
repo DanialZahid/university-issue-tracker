@@ -195,19 +195,19 @@ export async function getComplaintForSubmitter(
   });
 }
 
-export async function getUserOpenCounts(userId: string) {
+export async function getUserStatusCounts(userId: string) {
   const groups = await prisma.complaint.groupBy({
     by: ['status'],
-    where: {
-      submittedById: userId,
-      archivedAt: null,
-      status: { in: ['PENDING', 'IN_PROGRESS'] },
-    },
+    where: { submittedById: userId, archivedAt: null },
     _count: { _all: true },
   });
   const count = (status: string) =>
     groups.find((g) => g.status === status)?._count._all ?? 0;
-  return { pending: count('PENDING'), inProgress: count('IN_PROGRESS') };
+  return {
+    pending: count('PENDING'),
+    inProgress: count('IN_PROGRESS'),
+    resolved: count('RESOLVED'),
+  };
 }
 
 // Open complaints in the same category and location from the last 30 days:

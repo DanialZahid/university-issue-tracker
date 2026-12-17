@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ClipboardList, FilePlus2, SearchX } from 'lucide-react';
-import { getUserOpenCounts } from '@/db/complaint';
+import { getUserStatusCounts } from '@/db/complaint';
 import { getFilterOptions, listQueue } from '@/db/manage';
 import {
   DEFAULT_PAGE_SIZE,
@@ -15,7 +15,12 @@ import { Button } from '@/ui/common/button';
 import { EmptyState } from '@/ui/common/EmptyState';
 import { PageNav } from '@/ui/common/PageNav';
 import { ResultsBar } from '@/ui/common/ResultsBar';
-import { MINE_STATUS_OPTIONS, QueueFilters, QueueTable } from '@/ui/manage';
+import {
+  MINE_STATUS_OPTIONS,
+  QueueFilters,
+  QueueStats,
+  QueueTable,
+} from '@/ui/manage';
 import { VIEW_COOKIES, parseView } from '@/ui/shared/complaint/list-view';
 import { Greeting, PageHeader } from '@/ui/shared/layout';
 import { plural } from '@/utils/greeting';
@@ -47,9 +52,9 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
   });
   const view = parseView(store.get(VIEW_COOKIES.mine)?.value, 'cards');
 
-  const [queue, open, options] = await Promise.all([
+  const [queue, counts, options] = await Promise.all([
     listQueue({ submittedById: user.id }, filters, { newestFirst: true }),
-    getUserOpenCounts(user.id),
+    getUserStatusCounts(user.id),
     getFilterOptions(user),
   ]);
 
@@ -77,18 +82,18 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
       <Greeting
         name={user.name}
         summary={
-          open.inProgress + open.pending === 0
+          counts.inProgress + counts.pending === 0
             ? nothingYet
               ? 'Report an issue on campus and follow it here.'
               : 'You have no open complaints right now.'
             : [
-                open.inProgress > 0 &&
-                  `${plural(open.inProgress, 'complaint is', 'complaints are')} being worked on`,
-                open.pending > 0 &&
+                counts.inProgress > 0 &&
+                  `${plural(counts.inProgress, 'complaint is', 'complaints are')} being worked on`,
+                counts.pending > 0 &&
                   `${
-                    open.inProgress > 0
-                      ? plural(open.pending, 'is', 'are')
-                      : plural(open.pending, 'complaint is', 'complaints are')
+                    counts.inProgress > 0
+                      ? plural(counts.pending, 'is', 'are')
+                      : plural(counts.pending, 'complaint is', 'complaints are')
                   } waiting to be picked up`,
               ]
                 .filter(Boolean)
@@ -125,6 +130,12 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
         </EmptyState>
       ) : (
         <div className='space-y-4'>
+          <QueueStats
+            counts={counts}
+            query={query}
+            active={{ status: filters.status, priority: filters.priority }}
+            basePath='/complaints'
+          />
           <QueueFilters
             categories={options.categories.map(toOption)}
             locations={options.locations.map(toOption)}

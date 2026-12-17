@@ -17,13 +17,16 @@ type Counts = {
   pending: number;
   inProgress: number;
   resolved: number;
-  criticalOpen: number;
+  // Left out on My complaints: priority is a triage concern for managers,
+  // not something a submitter needs a tile for.
+  criticalOpen?: number;
 };
 
 type Props = {
   counts: Counts;
   query: Record<string, string | undefined>;
   active: { status: string; priority?: string };
+  basePath?: string;
 };
 
 type Stat = {
@@ -35,7 +38,12 @@ type Stat = {
   isActive: boolean;
 };
 
-export function QueueStats({ counts, query: current, active }: Props) {
+export function QueueStats({
+  counts,
+  query: current,
+  active,
+  basePath = '/manage',
+}: Props) {
   const stats: Stat[] = [
     {
       label: 'Pending',
@@ -61,18 +69,27 @@ export function QueueStats({ counts, query: current, active }: Props) {
       query: { status: 'RESOLVED' },
       isActive: active.status === 'RESOLVED',
     },
-    {
-      label: 'Critical and open',
-      value: counts.criticalOpen,
-      icon: TriangleAlert,
-      tone: 'bg-red-100 text-red-800',
-      query: { priority: 'CRITICAL' },
-      isActive: active.priority === 'CRITICAL',
-    },
+    ...(counts.criticalOpen === undefined
+      ? []
+      : [
+          {
+            label: 'Critical and open',
+            value: counts.criticalOpen,
+            icon: TriangleAlert,
+            tone: 'bg-red-100 text-red-800',
+            query: { priority: 'CRITICAL' },
+            isActive: active.priority === 'CRITICAL',
+          },
+        ]),
   ];
 
   return (
-    <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+    <div
+      className={cn(
+        'grid gap-3',
+        stats.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3',
+      )}
+    >
       {stats.map(({ label, value, icon: Icon, tone, query, isActive }) => (
         <Hint
           key={label}
@@ -81,7 +98,7 @@ export function QueueStats({ counts, query: current, active }: Props) {
           }
         >
           <Link
-            href={withQuery('/manage', {
+            href={withQuery(basePath, {
               ...current,
               ...(isActive
                 ? Object.fromEntries(
