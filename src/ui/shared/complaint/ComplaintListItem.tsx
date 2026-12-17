@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CalendarClock, ChevronRight, Tag } from 'lucide-react';
 import type { ComplaintStatus, Priority } from '@/generated/prisma/enums';
 import { PriorityBadge } from './PriorityBadge';
+import { ReplyBadge } from './ReplyBadge';
 import { StatusBadge } from './StatusBadge';
 import { statusTone } from './status-tone';
 import { cn } from '@/utils/cn';
@@ -17,6 +18,8 @@ type Props = {
   categoryName: string;
   createdAt: Date;
   href?: string;
+  replyCount?: number;
+  replyUnread?: boolean;
 };
 
 export function ComplaintListItem({
@@ -27,6 +30,8 @@ export function ComplaintListItem({
   categoryName,
   createdAt,
   href,
+  replyCount = 0,
+  replyUnread = false,
 }: Props) {
   const ticket = formatTicketNumber(ticketNumber);
 
@@ -66,6 +71,7 @@ export function ComplaintListItem({
               </time>
             </Hint>
             {status !== 'RESOLVED' && <PriorityBadge priority={priority} />}
+            <ReplyBadge count={replyCount} unread={replyUnread} />
           </div>
         </div>
         <ChevronRight className='size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5' />

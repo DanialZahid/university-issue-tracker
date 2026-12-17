@@ -10,6 +10,7 @@ import {
   Building2,
   ClipboardCheck,
   Forward,
+  MessageCircle,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   FORWARDED: Forward,
   DEPARTMENT_NEW_COMPLAINT: Building2,
   CRITICAL_ALERT: AlertTriangle,
+  REPLY_ADDED: MessageCircle,
 };
 
 function ArchiveButton({ id }: { id: string }) {

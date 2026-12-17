@@ -170,6 +170,7 @@ export async function getComplaintForSubmitter(
   const complaint = await prisma.complaint.findFirst({
     where: { ticketNumber, submittedById: userId },
     select: {
+      id: true,
       ticketNumber: true,
       title: true,
       description: true,

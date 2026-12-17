@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { QueueItem } from '@/db/manage';
+import type { QueueItemWithReplies } from '@/db/manage';
 import type { SortKey } from '@/schemas/queue-filters';
 import { Hint } from '@/ui/common/Hint';
 import {
@@ -14,6 +14,7 @@ import {
   ComplaintCompactList,
   ComplaintListItem,
   PriorityBadge,
+  ReplyBadge,
   StatusBadge,
 } from '@/ui/shared/complaint';
 import type { ListView } from '@/ui/shared/complaint/list-view';
@@ -26,7 +27,7 @@ import { formatTicketNumber } from '@/utils/ticket';
 import { SortableHead } from './SortableHead';
 
 type Props = {
-  items: QueueItem[];
+  items: QueueItemWithReplies[];
   showDepartment: boolean;
   sort?: SortKey;
   dir?: 'asc' | 'desc';
@@ -65,6 +66,8 @@ export function QueueTable({
           priority={c.priority}
           categoryName={c.category.name}
           createdAt={c.createdAt}
+          replyCount={c.replyCount}
+          replyUnread={c.replyUnread}
         />
       ))}
     </ul>
@@ -84,6 +87,8 @@ export function QueueTable({
           locationDetail: c.locationDetail,
           createdAt: c.createdAt,
           href: hrefFor(formatTicketNumber(c.ticketNumber)),
+          replyCount: c.replyCount,
+          replyUnread: c.replyUnread,
         }))}
       />
     );
@@ -151,12 +156,18 @@ export function QueueTable({
                     </Link>
                   </TableCell>
                   <TableCell className='max-w-0 whitespace-normal'>
-                    <Link
-                      href={hrefFor(ticket)}
-                      className='font-medium hover:text-primary hover:underline'
-                    >
-                      {c.title}
-                    </Link>
+                    <div className='flex items-center gap-2'>
+                      <Link
+                        href={hrefFor(ticket)}
+                        className='font-medium hover:text-primary hover:underline'
+                      >
+                        {c.title}
+                      </Link>
+                      <ReplyBadge
+                        count={c.replyCount}
+                        unread={c.replyUnread}
+                      />
+                    </div>
                     <TruncatedText className='mt-0.5 text-xs text-muted-foreground'>
                       {c.category.name} · {c.location.name}
                       {c.locationDetail ? `, ${c.locationDetail}` : ''}

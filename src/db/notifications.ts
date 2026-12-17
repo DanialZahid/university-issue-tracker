@@ -117,6 +117,18 @@ export async function markRead(userId: string, id: string) {
   });
 }
 
+// Called when a submitter opens a complaint's own page, so the reply
+// indicator in their list views clears without them having to use the bell.
+export async function markReplyNotificationsRead(
+  userId: string,
+  complaintId: string,
+) {
+  await prisma.notification.updateMany({
+    where: { userId, complaintId, type: 'REPLY_ADDED', readAt: null },
+    data: { readAt: new Date() },
+  });
+}
+
 export async function markAllRead(userId: string) {
   await prisma.notification.updateMany({
     where: { userId, archivedAt: null, readAt: null },

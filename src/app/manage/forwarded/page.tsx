@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ArrowRightLeft } from 'lucide-react';
 import {
+  attachReplyCounts,
   forwardedOutScope,
   getFilterOptions,
   getQueueCounts,
@@ -57,6 +58,7 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
     listQueue(scope, filters, { newestFirst: true }),
     getFilterOptions(user),
   ]);
+  const items = await attachReplyCounts(queue.items);
 
   const query = {
     status: filters.status === 'ANY' ? undefined : filters.status,
@@ -160,7 +162,7 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
                 />
                 <QueueTable
                   view={view}
-                  items={queue.items}
+                  items={items}
                   showDepartment
                   sort={filters.sort}
                   dir={filters.dir}

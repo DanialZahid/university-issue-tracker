@@ -29,4 +29,6 @@ export type ComplaintRow = {
   departmentName?: string | null;
   createdAt: Date;
   href: string;
+  replyCount?: number;
+  replyUnread?: boolean;
 };

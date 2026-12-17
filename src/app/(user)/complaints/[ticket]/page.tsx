@@ -4,9 +4,11 @@ import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
   History as HistoryIcon,
+  MessageCircle,
   MessageSquareWarning,
 } from 'lucide-react';
 import { getComplaintForSubmitter } from '@/db/complaint';
+import { markReplyNotificationsRead } from '@/db/notifications';
 import { Button } from '@/ui/common/button';
 import { CopyButton } from '@/ui/common/CopyButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
@@ -48,6 +50,14 @@ export default async function ComplaintDetailPage({
   const complaint = await getComplaintForSubmitter(ticketNumber, user.id);
   if (!complaint) notFound();
 
+  // Clears the reply indicator in their list views now that they're looking
+  // straight at it. Awaited (not fire-and-forget): on serverless hosting a
+  // detached promise can be killed once the response is sent.
+  await markReplyNotificationsRead(user.id, complaint.id);
+
+  const replies = complaint.auditLogs.filter((e) => e.action === 'NOTE_ADDED');
+  const history = complaint.auditLogs.filter((e) => e.action !== 'NOTE_ADDED');
+
   return (
     <>
       <PageHeader
@@ -80,6 +90,19 @@ export default async function ComplaintDetailPage({
           <div className='space-y-6'>
             <ComplaintSummary complaint={complaint} />
             <ComplaintImages images={complaint.attachments} />
+            {replies.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className='flex items-center gap-2'>
+                    <MessageCircle className='size-5' />
+                    Replies
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ComplaintTimeline events={replies} />
+                </CardContent>
+              </Card>
+            )}
           </div>
           {complaint.status === 'RESOLVED' && (
             <ResolvedCelebration
@@ -95,7 +118,7 @@ export default async function ComplaintDetailPage({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ComplaintTimeline events={complaint.auditLogs} />
+              <ComplaintTimeline events={history} />
             </CardContent>
           </Card>
         </div>

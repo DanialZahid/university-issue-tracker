@@ -8,4 +8,5 @@ export { ComplaintSummary, DetailItem } from './ComplaintSummary';
 export { SubmittedBanner } from './SubmittedBanner';
 export { SubmitGuide } from './SubmitGuide';
 export { ComplaintCompactList } from './ComplaintCompactList';
+export { ReplyBadge } from './ReplyBadge';
 export { ComplaintImages, type ComplaintImage } from './ComplaintImages';

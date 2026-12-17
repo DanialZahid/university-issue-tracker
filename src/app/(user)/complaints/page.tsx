@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ClipboardList, FilePlus2, SearchX } from 'lucide-react';
 import { getUserStatusCounts } from '@/db/complaint';
-import { getFilterOptions, listQueue } from '@/db/manage';
+import { attachReplyCounts, getFilterOptions, listQueue } from '@/db/manage';
 import {
   DEFAULT_PAGE_SIZE,
   MINE_SIZE_COOKIE,
@@ -57,6 +57,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
     getUserStatusCounts(user.id),
     getFilterOptions(user),
   ]);
+  const items = await attachReplyCounts(queue.items, user.id);
 
   const query = {
     status: filters.status === 'ANY' ? undefined : filters.status,
@@ -167,7 +168,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
             <QueueTable
               view={view}
               basePath='/complaints'
-              items={queue.items}
+              items={items}
               showDepartment={false}
               sort={filters.sort}
               dir={filters.dir}

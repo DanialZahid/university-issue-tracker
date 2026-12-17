@@ -194,6 +194,7 @@ export async function listQueue(
       skip: (filters.page - 1) * filters.size,
       take: filters.size,
       select: {
+        id: true,
         ticketNumber: true,
         title: true,
         status: true,
@@ -211,6 +212,51 @@ export async function listQueue(
 }
 
 export type QueueItem = Awaited<ReturnType<typeof listQueue>>['items'][number];
+
+export type QueueItemWithReplies = QueueItem & {
+  replyCount: number;
+  replyUnread: boolean;
+};
+
+// Adds a "replies to submitter" count to each item, and (only when viewerId
+// is given, i.e. the submitter's own queue) whether any of those replies are
+// still unread by them. Managers get the count alone: nothing today marks a
+// reply as "unseen" for a manager, since they're the ones writing it.
+export async function attachReplyCounts(
+  items: QueueItem[],
+  viewerId?: string,
+): Promise<QueueItemWithReplies[]> {
+  const ids = items.map((i) => i.id);
+  if (ids.length === 0) return [];
+
+  const [counts, unreadRows] = await Promise.all([
+    prisma.auditLog.groupBy({
+      by: ['complaintId'],
+      where: { complaintId: { in: ids }, action: 'NOTE_ADDED', toValue: 'VISIBLE' },
+      _count: { _all: true },
+    }),
+    viewerId
+      ? prisma.notification.findMany({
+          where: {
+            userId: viewerId,
+            type: 'REPLY_ADDED',
+            readAt: null,
+            complaintId: { in: ids },
+          },
+          select: { complaintId: true },
+        })
+      : Promise.resolve([] as { complaintId: string | null }[]),
+  ]);
+
+  const countMap = new Map(counts.map((c) => [c.complaintId, c._count._all]));
+  const unreadSet = new Set(unreadRows.map((r) => r.complaintId));
+
+  return items.map((item) => ({
+    ...item,
+    replyCount: countMap.get(item.id) ?? 0,
+    replyUnread: unreadSet.has(item.id),
+  }));
+}
 
 export async function getFilterOptions(user: ScopeUser) {
   const isSuperuser = user.role === UserRole.SUPERUSER;
@@ -500,7 +546,7 @@ export async function addNote(
     await notify([
       {
         userId: c.submittedById,
-        type: 'STATUS_CHANGED',
+        type: 'REPLY_ADDED',
         message: `${formatTicketNumber(ticketNumber)} got a reply: ${c.title}.`,
         complaintId: c.id,
       },

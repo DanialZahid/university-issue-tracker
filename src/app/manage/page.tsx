@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Inbox, LayoutDashboard, ArrowRightLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import {
+  attachReplyCounts,
   getFilterOptions,
   getForwardDestination,
   getQueueCounts,
@@ -67,6 +68,7 @@ export default async function DepartmentDashboardPage({ searchParams }: Props) {
     getFilterOptions(user),
     forwarded !== null ? getForwardDestination(forwarded, user.id) : null,
   ]);
+  const items = await attachReplyCounts(queue.items);
 
   const query = {
     status: filters.status === 'OPEN' ? undefined : filters.status,
@@ -206,7 +208,7 @@ export default async function DepartmentDashboardPage({ searchParams }: Props) {
             />
             <QueueTable
               view={view}
-              items={queue.items}
+              items={items}
               showDepartment={isSuperuser}
               sort={filters.sort}
               dir={filters.dir}
