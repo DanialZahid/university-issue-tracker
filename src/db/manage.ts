@@ -362,7 +362,7 @@ export async function changePriority(
       [...new Set([...heads, ...supers])].map((userId) => ({
         userId,
         type: 'CRITICAL_ALERT' as const,
-        message: `${ticket} was marked Critical: ${c.title}`,
+        message: `${ticket} was marked Critical: ${c.title}.`,
         complaintId: c.id,
       })),
     );
@@ -446,7 +446,7 @@ export async function forwardComplaint(
       ...heads.map((userId) => ({
         userId,
         type: 'FORWARDED' as const,
-        message: `${ticket} was forwarded to your department: ${c.title}`,
+        message: `${ticket} was forwarded to your department: ${c.title}.`,
         complaintId: c.id,
       })),
     ]);

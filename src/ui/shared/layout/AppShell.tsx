@@ -8,6 +8,7 @@ import {
   SidebarTrigger,
 } from '@/ui/common/sidebar';
 import { ViewAsBar } from '@/demo/ViewAsBar'; // TEMPORARY demo
+import { Hint } from '@/ui/common/Hint';
 import { isManager, roleLabels } from '@/utils/role';
 import { PageFade } from '@/ui/motion';
 import { AppSidebar } from './AppSidebar';
@@ -51,7 +52,9 @@ export async function AppShell({ user, children }: AppShellProps) {
       <SidebarInset>
         <div aria-hidden='true' className='app-backdrop' />
         <header className='sticky top-0 z-10 flex h-14 items-center gap-1 border-b bg-background/90 px-4 backdrop-blur'>
-          <SidebarTrigger />
+          <Hint label='Toggle sidebar'>
+            <SidebarTrigger />
+          </Hint>
           <span
             aria-hidden='true'
             className='mx-3 h-5 w-px shrink-0 bg-border'

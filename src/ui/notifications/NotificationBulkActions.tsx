@@ -1,53 +1,52 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { Archive, CheckCheck } from 'lucide-react';
 import {
-  archiveAllReadNotifications,
-  markAllNotificationsRead,
-  type NotificationActionState,
+  archiveAllReadNotificationsNow,
+  markAllNotificationsReadNow,
 } from '@/actions/notifications';
 import { Button } from '@/ui/common/button';
 
-const idle: NotificationActionState = { status: 'idle' };
-
-function Toasted({ state }: { state: NotificationActionState }) {
-  useEffect(() => {
-    if (state.status === 'success') toast.success(state.message);
-    if (state.status === 'error') toast.error(state.message);
-  }, [state]);
-  return null;
-}
-
 export function MarkAllReadButton() {
-  const [state, formAction, pending] = useActionState(
-    markAllNotificationsRead,
-    idle,
-  );
+  const [pending, startTransition] = useTransition();
   return (
-    <form action={formAction}>
-      <Button type='submit' variant='outline' size='sm' disabled={pending}>
-        <CheckCheck />
-        Mark all as read
-      </Button>
-      <Toasted state={state} />
-    </form>
+    <Button
+      type='button'
+      variant='outline'
+      size='sm'
+      disabled={pending}
+      onClick={() =>
+        startTransition(async () => {
+          await markAllNotificationsReadNow();
+          toast.success('All caught up.');
+        })
+      }
+    >
+      <CheckCheck />
+      Mark all as read
+    </Button>
   );
 }
 
 export function ArchiveAllReadButton() {
-  const [state, formAction, pending] = useActionState(
-    archiveAllReadNotifications,
-    idle,
-  );
+  const [pending, startTransition] = useTransition();
   return (
-    <form action={formAction}>
-      <Button type='submit' variant='outline' size='sm' disabled={pending}>
-        <Archive />
-        Archive read
-      </Button>
-      <Toasted state={state} />
-    </form>
+    <Button
+      type='button'
+      variant='outline'
+      size='sm'
+      disabled={pending}
+      onClick={() =>
+        startTransition(async () => {
+          await archiveAllReadNotificationsNow();
+          toast.success('Archived the read ones.');
+        })
+      }
+    >
+      <Archive />
+      Archive read
+    </Button>
   );
 }

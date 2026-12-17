@@ -30,21 +30,18 @@ export async function markNotificationRead(id: string) {
   revalidatePath('/notifications');
 }
 
-// Direct call from the bell popover (no form, no toast).
+// Direct call: no fields to carry, so no form/useActionState wrapper (also
+// used by the bell popover, which never wants a toast).
 export async function markAllNotificationsReadNow() {
   const user = await requireUser();
   await markAllRead(user.id);
   revalidatePath('/notifications');
 }
 
-export async function markAllNotificationsRead(
-  _prev: NotificationActionState,
-  _formData: FormData,
-): Promise<NotificationActionState> {
+export async function archiveAllReadNotificationsNow() {
   const user = await requireUser();
-  await markAllRead(user.id);
+  await archiveAllRead(user.id);
   revalidatePath('/notifications');
-  return ok('All caught up.');
 }
 
 export async function archiveNotification(
@@ -57,14 +54,4 @@ export async function archiveNotification(
   await archiveOne(user.id, id);
   revalidatePath('/notifications');
   return ok('Archived.');
-}
-
-export async function archiveAllReadNotifications(
-  _prev: NotificationActionState,
-  _formData: FormData,
-): Promise<NotificationActionState> {
-  const user = await requireUser();
-  await archiveAllRead(user.id);
-  revalidatePath('/notifications');
-  return ok('Archived the read ones.');
 }

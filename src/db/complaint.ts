@@ -142,14 +142,14 @@ export async function createComplaint(
     ...headIds.map((userId) => ({
       userId,
       type: 'DEPARTMENT_NEW_COMPLAINT' as const,
-      message: `New complaint ${ticket} in your department: ${input.title}`,
+      message: `New complaint ${ticket} in your department: ${input.title}.`,
       complaintId: complaint.id,
     })),
     ...(priority === 'CRITICAL'
       ? (await superuserIds()).map((userId) => ({
           userId,
           type: 'CRITICAL_ALERT' as const,
-          message: `Critical complaint ${ticket} submitted: ${input.title}`,
+          message: `Critical complaint ${ticket} submitted: ${input.title}.`,
           complaintId: complaint.id,
         }))
       : []),

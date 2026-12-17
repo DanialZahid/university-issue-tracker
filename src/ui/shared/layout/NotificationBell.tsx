@@ -12,6 +12,7 @@ import {
 import type { NotificationRow } from '@/db/notifications';
 import { Badge } from '@/ui/common/badge';
 import { Button } from '@/ui/common/button';
+import { Hint } from '@/ui/common/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/common/popover';
 import { cn } from '@/utils/cn';
 import { formatRecent } from '@/utils/date';
@@ -104,28 +105,30 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant='ghost'
-          size='icon'
-          aria-label={
-            unreadCount > 0
-              ? `Notifications, ${unreadCount} unread`
-              : 'Notifications'
-          }
-          className='relative'
-        >
-          <Bell />
-          {unreadCount > 0 && (
-            <Badge
-              variant='destructive'
-              className='absolute -top-1 -right-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px] leading-none'
-            >
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </Badge>
-          )}
-        </Button>
-      </PopoverTrigger>
+      <Hint label='Notifications'>
+        <PopoverTrigger asChild>
+          <Button
+            variant='ghost'
+            size='icon'
+            aria-label={
+              unreadCount > 0
+                ? `Notifications, ${unreadCount} unread`
+                : 'Notifications'
+            }
+            className='relative'
+          >
+            <Bell />
+            {unreadCount > 0 && (
+              <Badge
+                variant='destructive'
+                className='absolute -top-1 -right-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px] leading-none'
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Badge>
+            )}
+          </Button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align='end' className='w-80 p-0'>
         <div className='flex items-center justify-between border-b px-3 py-2.5'>
           <p className='text-sm font-medium'>Notifications</p>
