@@ -10,3 +10,5 @@ export { SubmitGuide } from './SubmitGuide';
 export { ComplaintCompactList } from './ComplaintCompactList';
 export { ReplyBadge } from './ReplyBadge';
 export { ComplaintImages, type ComplaintImage } from './ComplaintImages';
+export { SubmitterUpdateDialog } from './SubmitterUpdateDialog';
+export { WithdrawDialog } from './WithdrawDialog';

@@ -42,3 +42,12 @@ export const archiveSchema = z.object({
   ticketNumber,
   archive: z.enum(['archive', 'restore']),
 });
+
+export const requestInfoSchema = z.object({
+  ticketNumber,
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Write what you need to know.')
+    .max(500, 'Keep the request under 500 characters.'),
+});

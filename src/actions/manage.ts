@@ -7,6 +7,7 @@ import {
   changeStatus,
   addNote,
   forwardComplaint,
+  requestInfo,
   setArchived,
   type UpdateOutcome,
 } from '@/db/manage';
@@ -16,6 +17,7 @@ import {
   archiveSchema,
   forwardSchema,
   noteSchema,
+  requestInfoSchema,
 } from '@/schemas/manage-actions';
 import { statusLabels } from '@/utils/complaint-labels';
 import { requireManager } from '@/utils/session';
@@ -35,6 +37,9 @@ const MESSAGES: Record<Exclude<UpdateOutcome, 'ok'>, string> = {
   conflict: 'Someone else just changed this complaint. Refresh and try again.',
   invalid: 'That option is no longer available. Refresh and try again.',
   'not-resolved': 'Only resolved complaints can be archived.',
+  resolved: 'This complaint is already resolved.',
+  'already-requested':
+    'You already asked for more information. Wait for the submitter to reply.',
 };
 
 function finish(
@@ -155,6 +160,23 @@ export async function addComplaintNote(
     ticketNumber,
     visibility === 'VISIBLE' ? 'Reply sent.' : 'Note added.',
   );
+}
+
+export async function requestMoreInfo(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const user = await requireManager();
+  const parsed = requestInfoSchema.safeParse({
+    ticketNumber: formData.get('ticketNumber'),
+    message: String(formData.get('message') ?? ''),
+  });
+  if (!parsed.success)
+    return { status: 'error', message: firstIssue(parsed.error) };
+
+  const { ticketNumber, message } = parsed.data;
+  const outcome = await requestInfo(user, ticketNumber, message);
+  return finish(outcome, ticketNumber, 'Request sent to the submitter.');
 }
 
 export async function toggleArchive(

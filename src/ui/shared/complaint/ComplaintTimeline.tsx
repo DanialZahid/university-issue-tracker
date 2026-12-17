@@ -3,13 +3,16 @@ import {
   ArchiveRestore,
   ArrowRightLeft,
   CheckCircle2,
+  CircleHelp,
   Clock,
   FilePlus2,
   Flag,
   Loader,
   MessageCircle,
+  MessageSquarePlus,
   Send,
   StickyNote,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -60,6 +63,12 @@ function visual(event: TimelineEvent): { icon: LucideIcon; tone: string } {
         icon: event.toValue === 'VISIBLE' ? MessageCircle : StickyNote,
         tone: NOTE,
       };
+    case 'INFO_REQUESTED':
+      return { icon: CircleHelp, tone: NOTE };
+    case 'SUBMITTER_UPDATE':
+      return { icon: MessageSquarePlus, tone: SUBMITTED };
+    case 'WITHDRAWN':
+      return { icon: Undo2, tone: NEUTRAL };
     case 'ARCHIVED':
       return { icon: Archive, tone: NEUTRAL };
     case 'UNARCHIVED':
@@ -75,7 +84,7 @@ function visual(event: TimelineEvent): { icon: LucideIcon; tone: string } {
   }
 }
 
-function describe(event: TimelineEvent): string {
+function describe(event: TimelineEvent, asSubmitter: boolean): string {
   switch (event.action) {
     case 'CREATED':
       return 'Complaint submitted';
@@ -93,6 +102,14 @@ function describe(event: TimelineEvent): string {
       return event.toValue === 'VISIBLE'
         ? 'Replied to submitter'
         : 'Internal note added';
+    case 'INFO_REQUESTED':
+      return 'More information requested';
+    case 'SUBMITTER_UPDATE':
+      return asSubmitter ? 'You added an update' : 'Update from the submitter';
+    case 'WITHDRAWN':
+      return asSubmitter
+        ? 'You withdrew this complaint'
+        : 'Withdrawn by the submitter';
     case 'ARCHIVED':
       return 'Archived';
     case 'UNARCHIVED':
@@ -102,9 +119,18 @@ function describe(event: TimelineEvent): string {
   }
 }
 
-type Props = { events: TimelineEvent[]; showActor?: boolean };
+type Props = {
+  events: TimelineEvent[];
+  showActor?: boolean;
+  // Wording for the submitter's own page ("You added an update").
+  asSubmitter?: boolean;
+};
 
-export function ComplaintTimeline({ events, showActor = false }: Props) {
+export function ComplaintTimeline({
+  events,
+  showActor = false,
+  asSubmitter = false,
+}: Props) {
   return (
     <ol>
       {events.map((event, index) => {
@@ -130,7 +156,9 @@ export function ComplaintTimeline({ events, showActor = false }: Props) {
               <Icon className='size-5' />
             </span>
             <div className='min-w-0 flex-1 pt-0.5'>
-              <p className='text-base font-medium'>{describe(event)}</p>
+              <p className='text-base font-medium'>
+                {describe(event, asSubmitter)}
+              </p>
               <p className='text-sm text-muted-foreground'>
                 <time dateTime={isoDate(event.createdAt)}>
                   {formatDateTime(event.createdAt)}

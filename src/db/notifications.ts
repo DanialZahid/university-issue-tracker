@@ -124,7 +124,12 @@ export async function markReplyNotificationsRead(
   complaintId: string,
 ) {
   await prisma.notification.updateMany({
-    where: { userId, complaintId, type: 'REPLY_ADDED', readAt: null },
+    where: {
+      userId,
+      complaintId,
+      type: { in: ['REPLY_ADDED', 'INFO_REQUESTED'] },
+      readAt: null,
+    },
     data: { readAt: new Date() },
   });
 }

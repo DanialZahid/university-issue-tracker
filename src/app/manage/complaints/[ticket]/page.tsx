@@ -33,6 +33,7 @@ import {
   ComplaintChecks,
   ForwardForm,
   NoteForm,
+  RequestInfoDialog,
 } from '@/ui/manage';
 import { backQuery } from '@/schemas/queue-filters';
 import { formatDateTime, isoDate } from '@/utils/date';
@@ -155,6 +156,12 @@ export default async function ManageComplaintPage({
                 departments={departments}
                 disabled={archived}
                 back={back}
+              />
+              <Separator />
+              <RequestInfoDialog
+                ticketNumber={complaint.ticketNumber}
+                pendingSince={complaint.infoRequestedAt}
+                locked={archived || complaint.status === 'RESOLVED'}
               />
               <Separator />
               <NoteForm ticketNumber={complaint.ticketNumber} />

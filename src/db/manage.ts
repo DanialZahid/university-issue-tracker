@@ -34,9 +34,7 @@ export function forwardedOutScope(
   requestedDepartment?: string,
 ): Prisma.ComplaintWhereInput {
   const departmentId =
-    user.role === UserRole.SUPERUSER
-      ? requestedDepartment
-      : user.departmentId;
+    user.role === UserRole.SUPERUSER ? requestedDepartment : user.departmentId;
   if (!departmentId) return { id: '' }; // matches nothing
   return {
     departmentId: { not: departmentId },
@@ -232,14 +230,20 @@ export async function attachReplyCounts(
   const [counts, unreadRows] = await Promise.all([
     prisma.auditLog.groupBy({
       by: ['complaintId'],
-      where: { complaintId: { in: ids }, action: 'NOTE_ADDED', toValue: 'VISIBLE' },
+      where: {
+        complaintId: { in: ids },
+        OR: [
+          { action: 'NOTE_ADDED', toValue: 'VISIBLE' },
+          { action: 'INFO_REQUESTED' },
+        ],
+      },
       _count: { _all: true },
     }),
     viewerId
       ? prisma.notification.findMany({
           where: {
             userId: viewerId,
-            type: 'REPLY_ADDED',
+            type: { in: ['REPLY_ADDED', 'INFO_REQUESTED'] },
             readAt: null,
             complaintId: { in: ids },
           },
@@ -299,6 +303,8 @@ export async function getComplaintForManager(
       createdAt: true,
       resolvedAt: true,
       archivedAt: true,
+      infoRequestedAt: true,
+      withdrawnAt: true,
       attachments: ATTACHMENT_SELECT,
       category: { select: { name: true } },
       location: { select: { name: true } },
@@ -327,7 +333,9 @@ export type UpdateOutcome =
   | 'archived'
   | 'conflict'
   | 'invalid'
-  | 'not-resolved';
+  | 'not-resolved'
+  | 'resolved'
+  | 'already-requested';
 
 async function findEditable(user: ActingUser, ticketNumber: number) {
   return prisma.complaint.findFirst({
@@ -338,6 +346,7 @@ async function findEditable(user: ActingUser, ticketNumber: number) {
       status: true,
       priority: true,
       archivedAt: true,
+      infoRequestedAt: true,
       departmentId: true,
       department: { select: { name: true } },
       submittedById: true,
@@ -361,7 +370,13 @@ export async function changeStatus(
     // Only applies if nobody changed the status since we read it.
     const { count } = await tx.complaint.updateMany({
       where: { id: c.id, status: expected },
-      data: { status, resolvedAt: status === 'RESOLVED' ? new Date() : null },
+      data: {
+        status,
+        resolvedAt: status === 'RESOLVED' ? new Date() : null,
+        // Reopening undoes a withdrawal; resolving ends any open question.
+        withdrawnAt: null,
+        ...(status === 'RESOLVED' ? { infoRequestedAt: null } : {}),
+      },
     });
     if (count === 0) return 'conflict';
     await tx.auditLog.create({
@@ -553,6 +568,48 @@ export async function addNote(
     ]);
   }
   return 'ok';
+}
+
+export async function requestInfo(
+  user: ActingUser,
+  ticketNumber: number,
+  message: string,
+): Promise<UpdateOutcome> {
+  const c = await findEditable(user, ticketNumber);
+  if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
+  if (c.infoRequestedAt) return 'already-requested';
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Only applies if nobody else asked in the meantime.
+    const { count } = await tx.complaint.updateMany({
+      where: { id: c.id, infoRequestedAt: null, status: { not: 'RESOLVED' } },
+      data: { infoRequestedAt: new Date() },
+    });
+    if (count === 0) return 'already-requested' as const;
+    await tx.auditLog.create({
+      data: {
+        action: 'INFO_REQUESTED',
+        note: message,
+        complaintId: c.id,
+        performedById: user.id,
+      },
+    });
+    return 'ok' as const;
+  });
+
+  if (outcome === 'ok') {
+    await notify([
+      {
+        userId: c.submittedById,
+        type: 'INFO_REQUESTED',
+        message: `${formatTicketNumber(ticketNumber)} needs more information from you: ${c.title}.`,
+        complaintId: c.id,
+      },
+    ]);
+  }
+  return outcome;
 }
 
 export async function setArchived(

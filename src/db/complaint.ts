@@ -163,6 +163,13 @@ export async function createComplaint(
 // Submitter-safe history only: no priority changes, and notes only when a
 // manager marked them visible (forward reasons and internal notes are
 // stripped out below, never just left to the `note` field's presence).
+const SUBMITTER_NOTE_ACTIONS = new Set([
+  'NOTE_ADDED',
+  'INFO_REQUESTED',
+  'SUBMITTER_UPDATE',
+  'WITHDRAWN',
+]);
+
 export async function getComplaintForSubmitter(
   ticketNumber: number,
   userId: string,
@@ -179,6 +186,9 @@ export async function getComplaintForSubmitter(
       locationDetail: true,
       createdAt: true,
       resolvedAt: true,
+      archivedAt: true,
+      infoRequestedAt: true,
+      withdrawnAt: true,
       category: { select: { name: true } },
       location: { select: { name: true } },
       department: { select: { name: true } },
@@ -186,7 +196,12 @@ export async function getComplaintForSubmitter(
       auditLogs: {
         where: {
           OR: [
-            { action: { in: ['CREATED', 'ASSIGNED', 'STATUS_CHANGED'] } },
+            {
+              action: {
+                in: ['CREATED', 'ASSIGNED', 'STATUS_CHANGED', 'WITHDRAWN'],
+              },
+            },
+            { action: { in: ['INFO_REQUESTED', 'SUBMITTER_UPDATE'] } },
             { action: 'NOTE_ADDED', toValue: 'VISIBLE' },
           ],
         },
@@ -206,7 +221,7 @@ export async function getComplaintForSubmitter(
   return {
     ...complaint,
     auditLogs: complaint.auditLogs.map((log) =>
-      log.action === 'NOTE_ADDED' ? log : { ...log, note: null },
+      SUBMITTER_NOTE_ACTIONS.has(log.action) ? log : { ...log, note: null },
     ),
   };
 }
@@ -253,4 +268,120 @@ export async function listSimilarCandidates(
       category: { select: { name: true } },
     },
   });
+}
+
+export type SubmitterOutcome =
+  'ok' | 'not-found' | 'archived' | 'resolved' | 'conflict';
+
+async function findOwn(ticketNumber: number, userId: string) {
+  return prisma.complaint.findFirst({
+    where: { ticketNumber, submittedById: userId },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      archivedAt: true,
+      infoRequestedAt: true,
+      departmentId: true,
+    },
+  });
+}
+
+// The submitter adds a message to their own open complaint. If a manager was
+// waiting for information, this answers it.
+export async function addSubmitterUpdate(
+  ticketNumber: number,
+  userId: string,
+  note: string,
+): Promise<SubmitterOutcome> {
+  const c = await findOwn(ticketNumber, userId);
+  if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
+
+  const answered = c.infoRequestedAt !== null;
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Only applies while the complaint is still open.
+    const { count } = await tx.complaint.updateMany({
+      where: { id: c.id, status: { not: 'RESOLVED' }, archivedAt: null },
+      data: { infoRequestedAt: null },
+    });
+    if (count === 0) return 'conflict' as const;
+    await tx.auditLog.create({
+      data: {
+        action: 'SUBMITTER_UPDATE',
+        note,
+        complaintId: c.id,
+        performedById: userId,
+      },
+    });
+    return 'ok' as const;
+  });
+
+  if (outcome === 'ok' && c.departmentId) {
+    const ticket = formatTicketNumber(ticketNumber);
+    const headIds = await departmentHeadIds(c.departmentId);
+    await notify(
+      headIds.map((headId) => ({
+        userId: headId,
+        type: 'SUBMITTER_UPDATE' as const,
+        message: answered
+          ? `${ticket} has the information you asked for: ${c.title}.`
+          : `${ticket} has a new update from the submitter: ${c.title}.`,
+        complaintId: c.id,
+      })),
+    );
+  }
+  return outcome;
+}
+
+// Withdrawing closes the complaint as Resolved and marks it as closed by the
+// submitter, so there is no extra status to handle anywhere else.
+export async function withdrawComplaint(
+  ticketNumber: number,
+  userId: string,
+  reason?: string,
+): Promise<SubmitterOutcome> {
+  const c = await findOwn(ticketNumber, userId);
+  if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
+
+  const now = new Date();
+  const outcome = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.complaint.updateMany({
+      where: { id: c.id, status: { not: 'RESOLVED' }, archivedAt: null },
+      data: {
+        status: 'RESOLVED',
+        resolvedAt: now,
+        withdrawnAt: now,
+        infoRequestedAt: null,
+      },
+    });
+    if (count === 0) return 'conflict' as const;
+    await tx.auditLog.create({
+      data: {
+        action: 'WITHDRAWN',
+        fromValue: c.status,
+        toValue: 'RESOLVED',
+        note: reason,
+        complaintId: c.id,
+        performedById: userId,
+      },
+    });
+    return 'ok' as const;
+  });
+
+  if (outcome === 'ok' && c.departmentId) {
+    const headIds = await departmentHeadIds(c.departmentId);
+    await notify(
+      headIds.map((headId) => ({
+        userId: headId,
+        type: 'COMPLAINT_WITHDRAWN' as const,
+        message: `${formatTicketNumber(ticketNumber)} was withdrawn by the submitter: ${c.title}.`,
+        complaintId: c.id,
+      })),
+    );
+  }
+  return outcome;
 }

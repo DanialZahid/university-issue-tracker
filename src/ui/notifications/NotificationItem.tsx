@@ -8,9 +8,12 @@ import {
   Archive,
   Bell,
   Building2,
+  CircleHelp,
   ClipboardCheck,
   Forward,
   MessageCircle,
+  MessageSquarePlus,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -35,6 +38,9 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   DEPARTMENT_NEW_COMPLAINT: Building2,
   CRITICAL_ALERT: AlertTriangle,
   REPLY_ADDED: MessageCircle,
+  INFO_REQUESTED: CircleHelp,
+  SUBMITTER_UPDATE: MessageSquarePlus,
+  COMPLAINT_WITHDRAWN: Undo2,
 };
 
 function ArchiveButton({ id }: { id: string }) {

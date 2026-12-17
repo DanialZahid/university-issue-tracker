@@ -8,6 +8,7 @@ import {
   MapPin,
   Sparkles,
   Tag,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ComplaintStatus, Priority } from '@/generated/prisma/enums';
@@ -53,6 +54,7 @@ type Props = {
     locationDetail: string | null;
     createdAt: Date;
     resolvedAt: Date | null;
+    withdrawnAt?: Date | null;
     category: { name: string };
     location: { name: string };
     department: { name: string } | null;
@@ -123,7 +125,14 @@ export function ComplaintSummary({ complaint: c, children }: Props) {
               {formatDateTime(c.createdAt)}
             </time>
           </DetailItem>
-          {c.resolvedAt && (
+          {c.resolvedAt && c.withdrawnAt && (
+            <DetailItem icon={Undo2} label='Closed by submitter'>
+              <time dateTime={isoDate(c.withdrawnAt)}>
+                {formatDateTime(c.withdrawnAt)}
+              </time>
+            </DetailItem>
+          )}
+          {c.resolvedAt && !c.withdrawnAt && (
             <DetailItem icon={CheckCircle2} label='Resolved'>
               <time dateTime={isoDate(c.resolvedAt)}>
                 {formatDateTime(c.resolvedAt)}
