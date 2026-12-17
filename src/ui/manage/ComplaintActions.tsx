@@ -82,7 +82,7 @@ function UpdateForm({
   }, [state]);
 
   return (
-    <form className='space-y-2' onSubmit={submitWithoutReset(formAction)}>
+    <form className='space-y-3' onSubmit={submitWithoutReset(formAction)}>
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       <input type='hidden' name='expected' value={value} />
       <Label htmlFor={name}>{label}</Label>

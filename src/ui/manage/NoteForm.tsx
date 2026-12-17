@@ -24,7 +24,7 @@ export function NoteForm({ ticketNumber }: { ticketNumber: number }) {
   }
 
   return (
-    <form onSubmit={submitWithoutReset(formAction)} className='space-y-2'>
+    <form onSubmit={submitWithoutReset(formAction)} className='space-y-3'>
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       {visible && <input type='hidden' name='visible' value='1' />}
       <div className='flex items-baseline justify-between gap-2'>

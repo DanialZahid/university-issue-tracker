@@ -49,7 +49,7 @@ export function ForwardForm({
   const locked = disabled || pending;
 
   return (
-    <form onSubmit={submitWithoutReset(formAction)} className='space-y-2'>
+    <form onSubmit={submitWithoutReset(formAction)} className='space-y-3'>
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       <input type='hidden' name='expected' value={currentDepartmentId} />
       {back && <input type='hidden' name='back' value={back} />}
