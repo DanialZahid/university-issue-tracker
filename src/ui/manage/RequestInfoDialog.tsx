@@ -49,10 +49,10 @@ export function RequestInfoDialog({
   locked,
 }: Props) {
   return (
-    <div className='space-y-2'>
+    <div className='space-y-3'>
       <Label>Request more information</Label>
       {pendingSince ? (
-        <div className='flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950'>
+        <div className='flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950'>
           <CircleHelp className='mt-0.5 size-4 shrink-0 text-amber-700' />
           <div className='text-sm'>
             <p className='font-medium'>Waiting for the submitter</p>
@@ -84,7 +84,7 @@ export function RequestInfoDialog({
             <input type='hidden' name='ticketNumber' value={ticketNumber} />
             <MessageField />
           </AdminDialog>
-          <p className='text-xs text-muted-foreground'>
+          <p className='text-xs leading-relaxed text-muted-foreground'>
             {locked
               ? 'Resolved and archived complaints cannot ask for more information.'
               : 'Ask a question when you need details to act on this complaint.'}

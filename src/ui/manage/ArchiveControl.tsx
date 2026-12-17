@@ -17,13 +17,13 @@ export function ArchiveControl({ ticketNumber, archived, resolved }: Props) {
 
   if (!archived && !resolved) {
     return (
-      <div className='space-y-2'>
+      <div className='space-y-3'>
         <Label>Archive</Label>
         <Button variant='outline' className='w-full' disabled>
           <Archive />
           Archive
         </Button>
-        <p className='text-xs text-muted-foreground'>
+        <p className='text-xs leading-relaxed text-muted-foreground'>
           Resolve this complaint first. Archived complaints leave the active
           queue but stay viewable.
         </p>
@@ -32,7 +32,7 @@ export function ArchiveControl({ ticketNumber, archived, resolved }: Props) {
   }
 
   return (
-    <form onSubmit={submitWithoutReset(formAction)} className='space-y-2'>
+    <form onSubmit={submitWithoutReset(formAction)} className='space-y-3'>
       <Label>Archive</Label>
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       <input
@@ -49,7 +49,7 @@ export function ArchiveControl({ ticketNumber, archived, resolved }: Props) {
         {archived ? <ArchiveRestore /> : <Archive />}
         {archived ? 'Restore from archive' : 'Archive'}
       </Button>
-      <p className='text-xs text-muted-foreground'>
+      <p className='text-xs leading-relaxed text-muted-foreground'>
         {archived
           ? 'Restoring makes it editable again.'
           : 'Archived complaints leave the active queue but stay viewable.'}
