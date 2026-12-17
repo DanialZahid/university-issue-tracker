@@ -4,6 +4,8 @@ import { NO_PLACE, type ComplaintInput } from '@/schemas/complaint';
 import type { AttachmentInput } from '@/schemas/attachment';
 import { detectPriority } from '@/automation/priority-detection';
 import { analyzeComplaint } from '@/ai/hybrid';
+import { departmentHeadIds, notify, superuserIds } from '@/db/notifications';
+import { formatTicketNumber } from '@/utils/ticket';
 
 export async function listLocationNames() {
   const rows = await prisma.location.findMany({ select: { name: true } });
@@ -125,8 +127,33 @@ export async function createComplaint(
         ],
       },
     },
-    select: { ticketNumber: true },
+    select: { id: true, ticketNumber: true },
   });
+
+  const ticket = formatTicketNumber(complaint.ticketNumber);
+  const headIds = await departmentHeadIds(category.departmentId);
+  await notify([
+    {
+      userId: submittedById,
+      type: 'COMPLAINT_RECEIVED',
+      message: `Your complaint ${ticket} was received.`,
+      complaintId: complaint.id,
+    },
+    ...headIds.map((userId) => ({
+      userId,
+      type: 'DEPARTMENT_NEW_COMPLAINT' as const,
+      message: `New complaint ${ticket} in your department: ${input.title}`,
+      complaintId: complaint.id,
+    })),
+    ...(priority === 'CRITICAL'
+      ? (await superuserIds()).map((userId) => ({
+          userId,
+          type: 'CRITICAL_ALERT' as const,
+          message: `Critical complaint ${ticket} submitted: ${input.title}`,
+          complaintId: complaint.id,
+        }))
+      : []),
+  ]);
 
   return complaint.ticketNumber;
 }

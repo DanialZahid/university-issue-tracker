@@ -7,9 +7,11 @@ import {
   type Priority,
 } from '@/generated/prisma/enums';
 import type { QueueFilters } from '@/schemas/queue-filters';
-import { parseTicketNumber } from '@/utils/ticket';
+import { formatTicketNumber, parseTicketNumber } from '@/utils/ticket';
 import { ATTACHMENT_SELECT } from '@/db/complaint';
 import { campusDayStart, campusYmd, formatShortDay } from '@/utils/date';
+import { departmentHeadIds, notify, superuserIds } from '@/db/notifications';
+import { statusLabels } from '@/utils/complaint-labels';
 
 type ScopeUser = { role: UserRole; departmentId: string | null };
 type ActingUser = ScopeUser & { id: string };
@@ -267,11 +269,13 @@ async function findEditable(user: ActingUser, ticketNumber: number) {
     where: { AND: [managerScope(user), { ticketNumber }] },
     select: {
       id: true,
+      title: true,
       status: true,
       priority: true,
       archivedAt: true,
       departmentId: true,
       department: { select: { name: true } },
+      submittedById: true,
     },
   });
 }
@@ -288,7 +292,7 @@ export async function changeStatus(
   if (c.status !== expected) return 'conflict';
   if (c.status === status) return 'unchanged';
 
-  return prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     // Only applies if nobody changed the status since we read it.
     const { count } = await tx.complaint.updateMany({
       where: { id: c.id, status: expected },
@@ -304,8 +308,20 @@ export async function changeStatus(
         performedById: user.id,
       },
     });
-    return 'ok';
+    return 'ok' as const;
   });
+
+  if (outcome === 'ok') {
+    await notify([
+      {
+        userId: c.submittedById,
+        type: 'STATUS_CHANGED',
+        message: `${formatTicketNumber(ticketNumber)} is now ${statusLabels[status]}.`,
+        complaintId: c.id,
+      },
+    ]);
+  }
+  return outcome;
 }
 
 export async function changePriority(
@@ -320,7 +336,7 @@ export async function changePriority(
   if (c.priority !== expected) return 'conflict';
   if (c.priority === priority) return 'unchanged';
 
-  return prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const { count } = await tx.complaint.updateMany({
       where: { id: c.id, priority: expected },
       data: { priority },
@@ -335,8 +351,23 @@ export async function changePriority(
         performedById: user.id,
       },
     });
-    return 'ok';
+    return 'ok' as const;
   });
+
+  if (outcome === 'ok' && priority === 'CRITICAL') {
+    const ticket = formatTicketNumber(ticketNumber);
+    const heads = c.departmentId ? await departmentHeadIds(c.departmentId) : [];
+    const supers = await superuserIds();
+    await notify(
+      [...new Set([...heads, ...supers])].map((userId) => ({
+        userId,
+        type: 'CRITICAL_ALERT' as const,
+        message: `${ticket} was marked Critical: ${c.title}`,
+        complaintId: c.id,
+      })),
+    );
+  }
+  return outcome;
 }
 
 // Where a complaint went, shown only to the person who forwarded it.
@@ -382,7 +413,7 @@ export async function forwardComplaint(
   });
   if (!target) return 'invalid';
 
-  return prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const { count } = await tx.complaint.updateMany({
       where: { id: c.id, departmentId: expected },
       // Staff belong to a department, so the old assignment no longer applies.
@@ -399,8 +430,28 @@ export async function forwardComplaint(
         performedById: user.id,
       },
     });
-    return 'ok';
+    return 'ok' as const;
   });
+
+  if (outcome === 'ok') {
+    const ticket = formatTicketNumber(ticketNumber);
+    const heads = await departmentHeadIds(departmentId);
+    await notify([
+      {
+        userId: c.submittedById,
+        type: 'FORWARDED',
+        message: `${ticket} was forwarded to ${target.name}.`,
+        complaintId: c.id,
+      },
+      ...heads.map((userId) => ({
+        userId,
+        type: 'FORWARDED' as const,
+        message: `${ticket} was forwarded to your department: ${c.title}`,
+        complaintId: c.id,
+      })),
+    ]);
+  }
+  return outcome;
 }
 
 export async function addNote(

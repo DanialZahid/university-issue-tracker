@@ -12,9 +12,12 @@ import { isManager, roleLabels } from '@/utils/role';
 import { PageFade } from '@/ui/motion';
 import { AppSidebar } from './AppSidebar';
 import { Breadcrumbs } from './Breadcrumbs';
+// Direct path: the layout barrel also exports server-only components.
+import { NotificationBell } from './NotificationBell';
 
 type AppShellProps = {
   user: {
+    id: string;
     name: string;
     email: string;
     role: UserRole;
@@ -58,6 +61,7 @@ export async function AppShell({ user, children }: AppShellProps) {
           </Suspense>
           <div className='ml-auto flex items-center gap-3'>
             <ViewAsBar />
+            <NotificationBell />
             {/* Phones: the sidebar is a modal sheet, and Clerk's account menu
                 opens outside it, where the sheet blocks taps. So on phones the
                 account button lives here instead of in the sidebar. */}

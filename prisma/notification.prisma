@@ -1,0 +1,17 @@
+model Notification {
+  id         String           @id @default(cuid())
+  type       NotificationType
+  message    String
+  createdAt  DateTime         @default(now())
+  readAt     DateTime?
+  archivedAt DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Null once the complaint it points to is deleted; the message still stands.
+  complaintId String?
+  complaint   Complaint? @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+
+  @@index([userId, archivedAt, readAt, createdAt])
+}

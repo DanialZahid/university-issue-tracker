@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   ChartNoAxesCombined,
   ClipboardList,
@@ -33,6 +34,12 @@ export const primaryAction: Partial<Record<NavVariant, NavItem>> = {
   user: submitItem,
 };
 
+const notificationsItem: NavItem = {
+  label: 'Notifications',
+  href: '/notifications',
+  icon: Bell,
+};
+
 function managerItems(extra: NavItem[] = []): NavItem[] {
   return [
     { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
@@ -45,6 +52,7 @@ function managerItems(extra: NavItem[] = []): NavItem[] {
       exact: true,
     },
     submitItem,
+    notificationsItem,
   ];
 }
 
@@ -56,6 +64,7 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       icon: ClipboardList,
       exact: true,
     },
+    notificationsItem,
   ],
   manage: managerItems(),
   superuser: managerItems([

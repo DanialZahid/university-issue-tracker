@@ -35,8 +35,9 @@ model Complaint {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  attachments Attachment[]
-  auditLogs   AuditLog[]
+  attachments   Attachment[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
 
   @@index([status, priority, createdAt])
   @@index([submittedById])
