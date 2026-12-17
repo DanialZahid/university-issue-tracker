@@ -117,12 +117,21 @@ export default async function UsersPage({ searchParams }: Props) {
           />
         ) : (
           <>
-            <p className='text-sm text-muted-foreground'>
-              <span className='font-medium text-foreground tabular-nums'>
-                {total.toLocaleString('en-US')}
-              </span>{' '}
-              {total === 1 ? 'user' : 'users'}
-              {totalPages > 1 && ` · Page ${page} of ${totalPages}`}
+            <p className='flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground'>
+              <span>
+                <span className='font-semibold text-foreground tabular-nums'>
+                  {total.toLocaleString('en-US')}
+                </span>{' '}
+                {total === 1 ? 'user' : 'users'}
+              </span>
+              {totalPages > 1 && (
+                <>
+                  <span aria-hidden='true'>·</span>
+                  <span className='tabular-nums'>
+                    Page {page} of {totalPages.toLocaleString('en-US')}
+                  </span>
+                </>
+              )}
             </p>
             <div className='overflow-x-auto rounded-xl border bg-card'>
               <Table>
