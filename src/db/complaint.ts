@@ -115,6 +115,7 @@ export async function createComplaint(
           {
             action: 'ASSIGNED',
             toValue: category.department.name,
+            toDepartmentId: category.departmentId,
             note: 'Auto-assigned from category',
             performedById: submittedById,
           },

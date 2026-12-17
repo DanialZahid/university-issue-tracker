@@ -27,6 +27,25 @@ export function managerScope(
   return { departmentId: user.departmentId ?? '' };
 }
 
+// Complaints this department forwarded away that are currently somewhere
+// else. A superuser must pick a department; heads always see their own.
+export function forwardedOutScope(
+  user: ScopeUser,
+  requestedDepartment?: string,
+): Prisma.ComplaintWhereInput {
+  const departmentId =
+    user.role === UserRole.SUPERUSER
+      ? requestedDepartment
+      : user.departmentId;
+  if (!departmentId) return { id: '' }; // matches nothing
+  return {
+    departmentId: { not: departmentId },
+    auditLogs: {
+      some: { action: 'ASSIGNED', fromDepartmentId: departmentId },
+    },
+  };
+}
+
 function statusWhere(
   status: QueueFilters['status'],
 ): Prisma.ComplaintWhereInput {
@@ -425,6 +444,8 @@ export async function forwardComplaint(
         action: 'ASSIGNED',
         fromValue: c.department?.name ?? null,
         toValue: target.name,
+        fromDepartmentId: expected,
+        toDepartmentId: departmentId,
         note: reason ?? null,
         complaintId: c.id,
         performedById: user.id,

@@ -8,4 +8,7 @@ model Department {
   staff      StaffMember[]
   complaints Complaint[]
   users      User[]
+
+  auditLogsFrom AuditLog[] @relation("AuditFromDepartment")
+  auditLogsTo   AuditLog[] @relation("AuditToDepartment")
 }

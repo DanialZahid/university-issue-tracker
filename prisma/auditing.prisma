@@ -12,5 +12,15 @@ model AuditLog {
   performedById String
   performedBy   User   @relation(fields: [performedById], references: [id])
 
+  // Set only on ASSIGNED entries (initial routing and forwards). Lets a
+  // "forwarded out" view find complaints by department id instead of
+  // matching the display name kept in fromValue/toValue.
+  fromDepartmentId String?
+  fromDepartment   Department? @relation("AuditFromDepartment", fields: [fromDepartmentId], references: [id])
+
+  toDepartmentId String?
+  toDepartment   Department? @relation("AuditToDepartment", fields: [toDepartmentId], references: [id])
+
   @@index([complaintId, createdAt])
+  @@index([fromDepartmentId, action])
 }

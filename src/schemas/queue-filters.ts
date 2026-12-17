@@ -74,6 +74,7 @@ const BACK_KEYS = [
 ] as const;
 
 export const MINE_SIZE_COOKIE = 'mine-size';
+export const FORWARDED_SIZE_COOKIE = 'forwarded-size';
 
 export function backQuery(back: unknown): Record<string, string> {
   if (typeof back !== 'string' || back.length > 500) return {};

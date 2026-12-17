@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   Bell,
   Building2,
   ChartNoAxesCombined,
@@ -44,6 +45,11 @@ function managerItems(extra: NavItem[] = []): NavItem[] {
   return [
     { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
     { label: 'Insights', href: '/manage/insights', icon: ChartNoAxesCombined },
+    {
+      label: 'Forwarded out',
+      href: '/manage/forwarded',
+      icon: ArrowRightLeft,
+    },
     ...extra,
     {
       label: 'My complaints',
