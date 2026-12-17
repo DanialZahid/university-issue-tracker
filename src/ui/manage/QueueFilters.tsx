@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useState, useTransition } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/ui/common/button';
 import { Input } from '@/ui/common/input';
 import {
@@ -22,6 +22,10 @@ type Props = {
   departments: Option[];
   statusOptions?: Option[];
   defaultStatus?: string;
+  // Hides priority/category/location/date behind a "More filters" toggle,
+  // auto-expanded when one of them is already set. For simpler pages (My
+  // complaints) so search + status isn't buried under four more selects.
+  compact?: boolean;
 };
 
 const ANY = 'any';
@@ -99,11 +103,23 @@ export function QueueFilters({
   departments,
   statusOptions = STATUS_OPTIONS,
   defaultStatus = 'OPEN',
+  compact = false,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
+  const [expanded, setExpanded] = useState(
+    () =>
+      !compact ||
+      Boolean(
+        params.get('priority') ||
+          params.get('category') ||
+          params.get('location') ||
+          params.get('department') ||
+          params.get('from'),
+      ),
+  );
 
   function navigate(next: URLSearchParams) {
     const qs = next.toString();
@@ -252,37 +268,55 @@ export function QueueFilters({
           options={statusOptions}
           onChange={(v) => setParams({ status: v })}
         />
-        <FilterSelect
-          label='Priority'
-          value={priority ?? ANY}
-          options={PRIORITY_OPTIONS}
-          onChange={(v) => setParams({ priority: v })}
-        />
-        <FilterSelect
-          label='Category'
-          value={category ?? ANY}
-          options={[{ value: ANY, label: 'Any category' }, ...categories]}
-          onChange={(v) => setParams({ category: v })}
-        />
-        <FilterSelect
-          label='Location'
-          value={location ?? ANY}
-          options={[{ value: ANY, label: 'Any location' }, ...locations]}
-          onChange={(v) => setParams({ location: v })}
-        />
-        {departments.length > 0 && (
-          <FilterSelect
-            label='Department'
-            value={department ?? ANY}
-            options={[{ value: ANY, label: 'All departments' }, ...departments]}
-            onChange={(v) => setParams({ department: v })}
-          />
+        {compact && (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => setExpanded((e) => !e)}
+          >
+            <SlidersHorizontal />
+            {expanded ? 'Fewer filters' : 'More filters'}
+          </Button>
         )}
-        <DateRangePicker
-          from={from ?? undefined}
-          to={to ?? undefined}
-          onChange={(f, t) => setParams({ from: f, to: t })}
-        />
+        {(!compact || expanded) && (
+          <>
+            <FilterSelect
+              label='Priority'
+              value={priority ?? ANY}
+              options={PRIORITY_OPTIONS}
+              onChange={(v) => setParams({ priority: v })}
+            />
+            <FilterSelect
+              label='Category'
+              value={category ?? ANY}
+              options={[{ value: ANY, label: 'Any category' }, ...categories]}
+              onChange={(v) => setParams({ category: v })}
+            />
+            <FilterSelect
+              label='Location'
+              value={location ?? ANY}
+              options={[{ value: ANY, label: 'Any location' }, ...locations]}
+              onChange={(v) => setParams({ location: v })}
+            />
+            {departments.length > 0 && (
+              <FilterSelect
+                label='Department'
+                value={department ?? ANY}
+                options={[
+                  { value: ANY, label: 'All departments' },
+                  ...departments,
+                ]}
+                onChange={(v) => setParams({ department: v })}
+              />
+            )}
+            <DateRangePicker
+              from={from ?? undefined}
+              to={to ?? undefined}
+              onChange={(f, t) => setParams({ from: f, to: t })}
+            />
+          </>
+        )}
       </div>
 
       {chips.length > 0 && (

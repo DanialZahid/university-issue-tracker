@@ -50,7 +50,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
     ...flat,
     status: flat['status'] ?? 'ANY',
   });
-  const view = parseView(store.get(VIEW_COOKIES.mine)?.value, 'cards');
+  const view = parseView(store.get(VIEW_COOKIES.mine)?.value, 'table');
 
   const [queue, counts, options] = await Promise.all([
     listQueue({ submittedById: user.id }, filters, { newestFirst: true }),
@@ -129,7 +129,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
           </Button>
         </EmptyState>
       ) : (
-        <div className='space-y-4'>
+        <div className='space-y-6'>
           <QueueStats
             counts={counts}
             query={query}
@@ -142,6 +142,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
             departments={[]}
             statusOptions={MINE_STATUS_OPTIONS}
             defaultStatus='ANY'
+            compact
           />
           <ResultsBar
             id='results'
