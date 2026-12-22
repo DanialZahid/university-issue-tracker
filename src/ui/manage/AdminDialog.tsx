@@ -29,7 +29,10 @@ type Action = (
 ) => Promise<ManageActionState>;
 
 type Props = {
-  trigger: ReactNode;
+  // Leave out when a parent controls `open` and renders its own button.
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   // Tooltip for icon-only triggers.
   hint?: string;
   title: string;
@@ -47,7 +50,10 @@ function AdminForm({
   submitLabel,
   onDone,
   children,
-}: Omit<Props, 'trigger' | 'hint' | 'title' | 'description'> & {
+}: Omit<
+  Props,
+  'trigger' | 'hint' | 'title' | 'description' | 'open' | 'onOpenChange'
+> & {
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState(action, idle);
@@ -88,14 +94,20 @@ export function AdminDialog({
   hint,
   title,
   description,
+  open: controlledOpen,
+  onOpenChange,
   ...form
 }: Props) {
-  const [open, setOpen] = useState(false);
-  const button = <DialogTrigger asChild>{trigger}</DialogTrigger>;
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen ?? innerOpen;
+  const setOpen = onOpenChange ?? setInnerOpen;
+  const button = trigger ? (
+    <DialogTrigger asChild>{trigger}</DialogTrigger>
+  ) : null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {hint ? (
+      {hint && button ? (
         <Tooltip>
           <TooltipTrigger asChild>{button}</TooltipTrigger>
           <TooltipContent>{hint}</TooltipContent>

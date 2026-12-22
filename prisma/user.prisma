@@ -10,6 +10,7 @@ model User {
   complaints    Complaint[]
   auditLogs     AuditLog[]
   notifications Notification[]
+  savedReplies  SavedReply[]
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])

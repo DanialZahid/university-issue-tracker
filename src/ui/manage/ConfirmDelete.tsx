@@ -21,6 +21,8 @@ type Props = {
   name: string;
   // Explains why delete is off, for example "Used by 4 complaints."
   blockedReason?: string;
+  // Replaces the default explanation in the confirm dialog.
+  description?: string;
   action: (
     prev: ManageActionState,
     formData: FormData,
@@ -62,7 +64,13 @@ function DeleteForm({
   );
 }
 
-export function ConfirmDelete({ id, name, blockedReason, action }: Props) {
+export function ConfirmDelete({
+  id,
+  name,
+  blockedReason,
+  description,
+  action,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -87,8 +95,8 @@ export function ConfirmDelete({ id, name, blockedReason, action }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              It won&apos;t appear on the submit form anymore. This can&apos;t
-              be undone.
+              {description ??
+                "It won't appear on the submit form anymore. This can't be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <DeleteForm id={id} action={action} onDone={() => setOpen(false)} />

@@ -6,6 +6,7 @@ export { ArchiveControl } from './ArchiveControl';
 export { ComplaintChecks } from './ComplaintChecks';
 export { ForwardForm } from './ForwardForm';
 export { NoteForm } from './NoteForm';
+export type { SavedReplyItem } from './ReplyPickerDialog';
 export { RequestInfoDialog } from './RequestInfoDialog';
 export { TrendChart } from './TrendChart';
 export { BreakdownBars } from './BreakdownBars';

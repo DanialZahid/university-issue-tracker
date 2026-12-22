@@ -41,6 +41,8 @@ import { formatDateTime, formatRecent, isoDate } from '@/utils/date';
 import { Hint } from '@/ui/common/Hint';
 import { withQuery } from '@/utils/query';
 import { requireManager } from '@/utils/session';
+import { suggestReplies } from '@/automation/reply-suggestions';
+import { listSavedReplies } from '@/db/saved-replies';
 import { formatTicketNumber, parseTicketNumber } from '@/utils/ticket';
 
 type Props = {
@@ -66,9 +68,10 @@ export default async function ManageComplaintPage({
   const ticketNumber = parseTicketNumber(ticket);
   if (ticketNumber === null) notFound();
 
-  const [complaint, departments] = await Promise.all([
+  const [complaint, departments, savedReplies] = await Promise.all([
     getComplaintForManager(ticketNumber, user),
     listDepartments(),
+    listSavedReplies(user.id),
   ]);
 
   if (!complaint) notFound();
@@ -190,7 +193,17 @@ export default async function ManageComplaintPage({
                 locked={archived || complaint.status === 'RESOLVED'}
               />
               <Separator />
-              <NoteForm ticketNumber={complaint.ticketNumber} />
+              <NoteForm
+                ticketNumber={complaint.ticketNumber}
+                suggestions={suggestReplies({
+                  submitterName: complaint.submittedBy.name,
+                  ticket: formatTicketNumber(complaint.ticketNumber),
+                  status: complaint.status,
+                  category: complaint.category?.name ?? null,
+                  location: complaint.location?.name ?? null,
+                })}
+                savedReplies={savedReplies}
+              />
               <Separator />
               <ArchiveControl
                 ticketNumber={complaint.ticketNumber}
