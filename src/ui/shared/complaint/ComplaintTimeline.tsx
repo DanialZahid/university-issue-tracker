@@ -21,6 +21,7 @@ import {
 } from '@/automation/priority-detection';
 import type { AuditAction } from '@/generated/prisma/enums';
 import { cn } from '@/utils/cn';
+import { AFFECTED_RAISE_NOTE } from '@/schemas/affected';
 import { statusLabel } from '@/utils/complaint-labels';
 import { formatDateTime, isoDate } from '@/utils/date';
 import { statusTone } from './status-tone';
@@ -44,6 +45,7 @@ const AUTOMATIC_NOTES = new Set([
   // Stored for AI-set priorities; shown the same as the others.
   'Set automatically with AI',
   'Auto-assigned from category',
+  AFFECTED_RAISE_NOTE,
 ]);
 
 function priorityLabel(value: string | null | undefined): string {

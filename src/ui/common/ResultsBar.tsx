@@ -4,9 +4,8 @@ import { cn } from '@/utils/cn';
 import { pageHref } from './PageNav';
 import { PageSizeSelect } from './PageSizeSelect';
 import { ViewToggle } from './ViewToggle';
-import { SortMenu, type SortOption } from './SortMenu';
+import { SortMenu, type SortOption, type SortValue } from './SortMenu';
 import type { ListView } from '@/ui/shared/complaint/list-view';
-import type { SortKey } from '@/schemas/queue-filters';
 
 type Props = {
   id: string;
@@ -22,7 +21,7 @@ type Props = {
   view?: { value: ListView; cookie: string };
   // Cards and the compact list have no column headers to sort by, so this
   // shows a sort control for them. The table keeps its own column headers.
-  sort?: { value?: SortKey; dir?: 'asc' | 'desc' };
+  sort?: { value?: SortValue; dir?: 'asc' | 'desc' };
   // Overrides the sort choices, for pages with fewer sortable fields.
   sortOptions?: SortOption[];
 };

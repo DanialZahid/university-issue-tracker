@@ -9,14 +9,14 @@ const PRIVATE_CATEGORY = 'Safety';
 
 // What every signed-in user may see: open complaints that are still active,
 // minus Safety. Withdrawn and archived complaints are gone from the board.
-const visibleOnBoard: Prisma.ComplaintWhereInput = {
+export const visibleOnBoard: Prisma.ComplaintWhereInput = {
   status: { not: 'RESOLVED' },
   archivedAt: null,
   withdrawnAt: null,
   category: { name: { not: PRIVATE_CATEGORY } },
 };
 
-export async function listBoard(filters: BoardFilters) {
+export async function listBoard(filters: BoardFilters, userId: string) {
   const where: Prisma.ComplaintWhereInput = {
     AND: [
       visibleOnBoard,
@@ -28,21 +28,32 @@ export async function listBoard(filters: BoardFilters) {
     ],
   };
 
-  const [total, items] = await Promise.all([
+  const [total, rows] = await Promise.all([
     prisma.complaint.count({ where }),
     prisma.complaint.findMany({
       where,
       // Same rule as the dashboard: larger age is older, so "age descending"
       // lists the oldest first. Newest first is the default.
-      orderBy: {
-        createdAt:
-          filters.sort === 'age' && filters.dir === 'desc' ? 'asc' : 'desc',
-      },
+      orderBy:
+        filters.sort === 'affected'
+          ? [
+              { affectedCount: filters.dir === 'desc' ? 'desc' : 'asc' },
+              { createdAt: 'desc' },
+            ]
+          : {
+              createdAt:
+                filters.sort === 'age' && filters.dir === 'desc'
+                  ? 'asc'
+                  : 'desc',
+            },
       skip: (filters.page - 1) * BOARD_PAGE_SIZE,
       take: BOARD_PAGE_SIZE,
       // No submitter, description, or ticket number: the board shows the
-      // issue, not who reported it.
+      // issue, not who reported it. The submitter id only decides "own".
       select: {
+        submittedById: true,
+        affectedCount: true,
+        affectedVotes: { where: { userId }, select: { id: true }, take: 1 },
         id: true,
         title: true,
         status: true,
@@ -54,6 +65,11 @@ export async function listBoard(filters: BoardFilters) {
     }),
   ]);
 
+  const items = rows.map(({ submittedById, affectedVotes, ...item }) => ({
+    ...item,
+    own: submittedById === userId,
+    voted: affectedVotes.length > 0,
+  }));
   return { total, items };
 }
 

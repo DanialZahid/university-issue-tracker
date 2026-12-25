@@ -14,7 +14,9 @@ import { Hint } from '@/ui/common/Hint';
 import { cn } from '@/utils/cn';
 
 type Dir = 'asc' | 'desc';
-export type SortOption = { value: SortKey; label: string; firstDir: Dir };
+// The board also sorts by how many people are affected.
+export type SortValue = SortKey | 'affected';
+export type SortOption = { value: SortValue; label: string; firstDir: Dir };
 
 // Department is left out: it isn't shown on cards or the compact list, only
 // the table, which already sorts through its own column headers.
@@ -28,7 +30,7 @@ export const SORT_MENU_OPTIONS: SortOption[] = [
 const DEFAULT_VALUE = 'default';
 
 type Props = {
-  sort?: SortKey;
+  sort?: SortValue;
   dir?: Dir;
   options?: SortOption[];
 };

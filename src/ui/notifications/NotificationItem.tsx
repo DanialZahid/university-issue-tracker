@@ -14,6 +14,7 @@ import {
   MessageCircle,
   MessageSquarePlus,
   Undo2,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -41,6 +42,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   INFO_REQUESTED: CircleHelp,
   SUBMITTER_UPDATE: MessageSquarePlus,
   COMPLAINT_WITHDRAWN: Undo2,
+  AFFECTED_TOO: Users,
 };
 
 function ArchiveButton({ id }: { id: string }) {

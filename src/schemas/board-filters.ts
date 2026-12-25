@@ -13,7 +13,7 @@ const ymd = z
 // Every field falls back to a safe default, so a hand-edited URL never errors.
 export const boardFiltersSchema = z.object({
   status: z.enum(['PENDING', 'IN_PROGRESS']).optional().catch(undefined),
-  sort: z.enum(['age']).optional().catch(undefined),
+  sort: z.enum(['age', 'affected']).optional().catch(undefined),
   dir: z.enum(['asc', 'desc']).optional().catch(undefined),
   from: ymd,
   to: ymd,

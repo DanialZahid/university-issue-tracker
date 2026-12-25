@@ -25,9 +25,10 @@ const STATUS_OPTIONS = [
   { value: 'IN_PROGRESS', label: 'In progress' },
 ];
 
-// The board has no priority or ticket numbers, so age is the one sort.
+// The board has no priority or ticket numbers, so it sorts by age or votes.
 const SORT_OPTIONS: SortOption[] = [
   { value: 'age', label: 'Age', firstDir: 'desc' },
+  { value: 'affected', label: 'Most affected', firstDir: 'desc' },
 ];
 
 const toOption = (o: { id: string; name: string }) => ({
@@ -36,7 +37,7 @@ const toOption = (o: { id: string; name: string }) => ({
 });
 
 export default async function BoardPage({ searchParams }: Props) {
-  await requireUser();
+  const user = await requireUser();
   const raw = await searchParams;
   const filters = boardFiltersSchema.parse(
     Object.fromEntries(
@@ -45,7 +46,7 @@ export default async function BoardPage({ searchParams }: Props) {
   );
 
   const [{ total, items }, options] = await Promise.all([
-    listBoard(filters),
+    listBoard(filters, user.id),
     getBoardOptions(),
   ]);
 

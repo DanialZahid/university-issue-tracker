@@ -1,0 +1,14 @@
+// One "Affected too" vote per user per complaint. Never shown by name.
+model AffectedVote {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([complaintId, userId])
+  @@index([userId])
+}

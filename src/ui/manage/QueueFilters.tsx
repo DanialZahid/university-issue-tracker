@@ -61,6 +61,7 @@ const SORT_LABELS: Record<string, string> = {
   status: 'Status',
   department: 'Department',
   age: 'Age',
+  affected: 'Most affected',
 };
 
 function labelOf(options: Option[], value: string): string {

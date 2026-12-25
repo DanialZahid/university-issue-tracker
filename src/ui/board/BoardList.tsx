@@ -4,6 +4,7 @@ import { StatusBadge, statusTone } from '@/ui/shared/complaint';
 import { cn } from '@/utils/cn';
 import { formatDateTime, formatRecent, isoDate } from '@/utils/date';
 import type { BoardItem } from '@/db/board';
+import { AffectedButton } from './AffectedButton';
 
 function BoardCard({ item }: { item: BoardItem }) {
   const place = [item.location.name, item.locationDetail]
@@ -41,6 +42,12 @@ function BoardCard({ item }: { item: BoardItem }) {
             {formatRecent(item.createdAt)}
           </time>
         </Hint>
+        <AffectedButton
+          complaintId={item.id}
+          count={item.affectedCount}
+          voted={item.voted}
+          own={item.own}
+        />
       </div>
     </li>
   );

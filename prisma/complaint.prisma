@@ -9,6 +9,8 @@ model Complaint {
   // One-line summary for department heads, written by the AI layer.
   aiSummary              String?
   estimatedEffortMinutes Int
+  // Kept in step with AffectedVote rows; lets the board sort without a join.
+  affectedCount          Int             @default(0)
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
@@ -42,6 +44,7 @@ model Complaint {
   attachments   Attachment[]
   auditLogs     AuditLog[]
   notifications Notification[]
+  affectedVotes AffectedVote[]
 
   @@index([status, priority, createdAt])
   @@index([submittedById])

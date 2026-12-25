@@ -11,6 +11,7 @@ model User {
   auditLogs     AuditLog[]
   notifications Notification[]
   savedReplies  SavedReply[]
+  affectedVotes AffectedVote[]
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
