@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FilePlus2,
   LayoutDashboard,
+  Megaphone,
   Tags,
   UserCog,
   type LucideIcon,
@@ -35,6 +36,12 @@ export const primaryAction: Partial<Record<NavVariant, NavItem>> = {
   user: submitItem,
 };
 
+const boardItem: NavItem = {
+  label: 'Campus issue board',
+  href: '/board',
+  icon: Megaphone,
+};
+
 const notificationsItem: NavItem = {
   label: 'Notifications',
   href: '/notifications',
@@ -57,6 +64,7 @@ function managerItems(extra: NavItem[] = []): NavItem[] {
       icon: ClipboardList,
       exact: true,
     },
+    boardItem,
     submitItem,
     notificationsItem,
   ];
@@ -70,6 +78,7 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       icon: ClipboardList,
       exact: true,
     },
+    boardItem,
     notificationsItem,
   ],
   manage: managerItems(),
