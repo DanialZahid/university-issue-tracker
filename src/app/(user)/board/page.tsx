@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation';
 import { Megaphone, SearchX } from 'lucide-react';
 import { getBoardOptions, listBoard } from '@/db/board';
 import { BOARD_PAGE_SIZE, boardFiltersSchema } from '@/schemas/board-filters';
-import { BoardFilters, BoardList } from '@/ui/board';
+import { BoardList } from '@/ui/board';
 import { EmptyState } from '@/ui/common/EmptyState';
 import { PageNav } from '@/ui/common/PageNav';
 import { ResultsBar } from '@/ui/common/ResultsBar';
+import type { SortOption } from '@/ui/common/SortMenu';
+import { QueueFilters } from '@/ui/manage';
 import { PageHeader } from '@/ui/shared/layout';
 import { withQuery } from '@/utils/query';
 import { requireUser } from '@/utils/session';
@@ -16,6 +18,17 @@ export const metadata: Metadata = { title: 'Campus issue board' };
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+const STATUS_OPTIONS = [
+  { value: 'ANY', label: 'Any status' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+];
+
+// The board has no priority or ticket numbers, so age is the one sort.
+const SORT_OPTIONS: SortOption[] = [
+  { value: 'age', label: 'Age', firstDir: 'desc' },
+];
 
 const toOption = (o: { id: string; name: string }) => ({
   value: o.id,
@@ -44,6 +57,7 @@ export default async function BoardPage({ searchParams }: Props) {
     from: filters.from,
     to: filters.to,
     sort: filters.sort,
+    dir: filters.sort ? filters.dir : undefined,
   };
   const totalPages = Math.max(1, Math.ceil(total / BOARD_PAGE_SIZE));
   if (filters.page > totalPages) {
@@ -66,9 +80,16 @@ export default async function BoardPage({ searchParams }: Props) {
         icon={Megaphone}
       />
       <div className='space-y-6'>
-        <BoardFilters
+        <QueueFilters
           categories={options.categories.map(toOption)}
           locations={options.locations.map(toOption)}
+          departments={[]}
+          statusOptions={STATUS_OPTIONS}
+          defaultStatus='ANY'
+          showInfo={false}
+          showPriority={false}
+          searchPlaceholder='Search issue titles'
+          searchLabel='Search issues'
         />
         <ResultsBar
           id='results'
@@ -78,6 +99,8 @@ export default async function BoardPage({ searchParams }: Props) {
           basePath='/board'
           query={query}
           noun={['issue', 'issues']}
+          sort={{ value: filters.sort, dir: filters.dir }}
+          sortOptions={SORT_OPTIONS}
         />
         {items.length === 0 ? (
           <EmptyState

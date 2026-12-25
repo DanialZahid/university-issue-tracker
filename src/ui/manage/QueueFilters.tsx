@@ -28,6 +28,11 @@ type Props = {
   // auto-expanded when one of them is already set. For simpler pages (My
   // complaints) so search + status isn't buried under four more selects.
   compact?: boolean;
+  // Pages without these (the campus issue board) leave them out.
+  showInfo?: boolean;
+  showPriority?: boolean;
+  searchPlaceholder?: string;
+  searchLabel?: string;
 };
 
 const ANY = 'any';
@@ -107,6 +112,10 @@ export function QueueFilters({
   defaultStatus = 'OPEN',
   audience = 'manager',
   compact = false,
+  showInfo = true,
+  showPriority = true,
+  searchPlaceholder = 'Search title, text, or ticket',
+  searchLabel = 'Search complaints',
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -185,7 +194,7 @@ export function QueueFilters({
     });
   }
   const info = params.get('info');
-  if (info) {
+  if (info && showInfo) {
     chips.push({
       key: 'info',
       label: `Info requests: ${labelOf(infoOptions, info)}`,
@@ -193,7 +202,7 @@ export function QueueFilters({
     });
   }
   const priority = params.get('priority');
-  if (priority) {
+  if (priority && showPriority) {
     chips.push({
       key: 'priority',
       label: `Priority: ${labelOf(PRIORITY_OPTIONS, priority)}`,
@@ -263,8 +272,8 @@ export function QueueFilters({
           <Input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder='Search title, text, or ticket'
-            aria-label='Search complaints'
+            placeholder={searchPlaceholder}
+            aria-label={searchLabel}
             className='bg-card pr-9 pl-9'
           />
           {text && (
@@ -288,12 +297,14 @@ export function QueueFilters({
           options={statusOptions}
           onChange={(v) => setParams({ status: v })}
         />
-        <FilterSelect
-          label='Info requests'
-          value={info ?? ANY}
-          options={infoOptions}
-          onChange={(v) => setParams({ info: v })}
-        />
+        {showInfo && (
+          <FilterSelect
+            label='Info requests'
+            value={info ?? ANY}
+            options={infoOptions}
+            onChange={(v) => setParams({ info: v })}
+          />
+        )}
         {compact && (
           <Button
             type='button'
@@ -307,12 +318,14 @@ export function QueueFilters({
         )}
         {(!compact || expanded) && (
           <>
-            <FilterSelect
-              label='Priority'
-              value={priority ?? ANY}
-              options={PRIORITY_OPTIONS}
-              onChange={(v) => setParams({ priority: v })}
-            />
+            {showPriority && (
+              <FilterSelect
+                label='Priority'
+                value={priority ?? ANY}
+                options={PRIORITY_OPTIONS}
+                onChange={(v) => setParams({ priority: v })}
+              />
+            )}
             <FilterSelect
               label='Category'
               value={category ?? ANY}

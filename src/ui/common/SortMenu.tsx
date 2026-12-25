@@ -14,11 +14,11 @@ import { Hint } from '@/ui/common/Hint';
 import { cn } from '@/utils/cn';
 
 type Dir = 'asc' | 'desc';
-type Option = { value: SortKey; label: string; firstDir: Dir };
+export type SortOption = { value: SortKey; label: string; firstDir: Dir };
 
 // Department is left out: it isn't shown on cards or the compact list, only
 // the table, which already sorts through its own column headers.
-export const SORT_MENU_OPTIONS: Option[] = [
+export const SORT_MENU_OPTIONS: SortOption[] = [
   { value: 'ticket', label: 'Ticket number', firstDir: 'asc' },
   { value: 'priority', label: 'Priority', firstDir: 'desc' },
   { value: 'status', label: 'Status', firstDir: 'asc' },
@@ -30,7 +30,7 @@ const DEFAULT_VALUE = 'default';
 type Props = {
   sort?: SortKey;
   dir?: Dir;
-  options?: Option[];
+  options?: SortOption[];
 };
 
 export function SortMenu({ sort, dir, options = SORT_MENU_OPTIONS }: Props) {
@@ -51,7 +51,11 @@ export function SortMenu({ sort, dir, options = SORT_MENU_OPTIONS }: Props) {
 
   const active = options.find((o) => o.value === sort);
   const currentDir: Dir | undefined = active ? (dir ?? 'asc') : undefined;
-  const Icon = !active ? ArrowUpDown : currentDir === 'asc' ? ArrowUp : ArrowDown;
+  const Icon = !active
+    ? ArrowUpDown
+    : currentDir === 'asc'
+      ? ArrowUp
+      : ArrowDown;
 
   return (
     <div className='flex items-center gap-1.5'>
@@ -90,9 +94,7 @@ export function SortMenu({ sort, dir, options = SORT_MENU_OPTIONS }: Props) {
           <button
             type='button'
             aria-label='Reverse sort direction'
-            onClick={() =>
-              go({ dir: currentDir === 'asc' ? 'desc' : 'asc' })
-            }
+            onClick={() => go({ dir: currentDir === 'asc' ? 'desc' : 'asc' })}
             className={cn(
               'inline-flex size-9 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
             )}

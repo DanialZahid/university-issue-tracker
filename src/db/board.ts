@@ -32,7 +32,12 @@ export async function listBoard(filters: BoardFilters) {
     prisma.complaint.count({ where }),
     prisma.complaint.findMany({
       where,
-      orderBy: { createdAt: filters.sort === 'oldest' ? 'asc' : 'desc' },
+      // Same rule as the dashboard: larger age is older, so "age descending"
+      // lists the oldest first. Newest first is the default.
+      orderBy: {
+        createdAt:
+          filters.sort === 'age' && filters.dir === 'desc' ? 'asc' : 'desc',
+      },
       skip: (filters.page - 1) * BOARD_PAGE_SIZE,
       take: BOARD_PAGE_SIZE,
       // No submitter, description, or ticket number: the board shows the

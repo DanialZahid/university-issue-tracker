@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn';
 import { pageHref } from './PageNav';
 import { PageSizeSelect } from './PageSizeSelect';
 import { ViewToggle } from './ViewToggle';
-import { SortMenu } from './SortMenu';
+import { SortMenu, type SortOption } from './SortMenu';
 import type { ListView } from '@/ui/shared/complaint/list-view';
 import type { SortKey } from '@/schemas/queue-filters';
 
@@ -23,6 +23,8 @@ type Props = {
   // Cards and the compact list have no column headers to sort by, so this
   // shows a sort control for them. The table keeps its own column headers.
   sort?: { value?: SortKey; dir?: 'asc' | 'desc' };
+  // Overrides the sort choices, for pages with fewer sortable fields.
+  sortOptions?: SortOption[];
 };
 
 export function ResultsBar({
@@ -38,6 +40,7 @@ export function ResultsBar({
   sizeCookie,
   view,
   sort,
+  sortOptions,
 }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const step = (p: number, label: string, Icon: typeof ChevronLeft) => {
@@ -83,8 +86,8 @@ export function ResultsBar({
         )}
       </p>
       <div className='flex items-center gap-3'>
-        {view && view.value !== 'table' && sort && (
-          <SortMenu sort={sort.value} dir={sort.dir} />
+        {sort && (!view || view.value !== 'table') && (
+          <SortMenu sort={sort.value} dir={sort.dir} options={sortOptions} />
         )}
         {view && <ViewToggle value={view.value} cookie={view.cookie} />}
         {sizes && defaultSize && (

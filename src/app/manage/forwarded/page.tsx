@@ -109,15 +109,20 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
         description='Complaints this department sent to another department, so you can still track them.'
       />
       <div className='space-y-6'>
-        {isSuperuser && (
-          <QueueFilters
-            categories={options.categories.map(toOption)}
-            locations={options.locations.map(toOption)}
-            departments={options.departments.map(toOption)}
-            statusOptions={MINE_STATUS_OPTIONS}
-            defaultStatus='ANY'
+        {!needsDepartment && (
+          <QueueStats
+            counts={counts}
+            query={query}
+            active={{ status: filters.status, priority: filters.priority }}
           />
         )}
+        <QueueFilters
+          categories={options.categories.map(toOption)}
+          locations={options.locations.map(toOption)}
+          departments={isSuperuser ? options.departments.map(toOption) : []}
+          statusOptions={MINE_STATUS_OPTIONS}
+          defaultStatus='ANY'
+        />
         {needsDepartment ? (
           <EmptyState
             icon={ArrowRightLeft}
@@ -126,20 +131,6 @@ export default async function ForwardedOutPage({ searchParams }: Props) {
           />
         ) : (
           <>
-            {!isSuperuser && (
-              <QueueFilters
-                categories={options.categories.map(toOption)}
-                locations={options.locations.map(toOption)}
-                departments={[]}
-                statusOptions={MINE_STATUS_OPTIONS}
-                defaultStatus='ANY'
-              />
-            )}
-            <QueueStats
-              counts={counts}
-              query={query}
-              active={{ status: filters.status, priority: filters.priority }}
-            />
             {queue.items.length === 0 ? (
               <EmptyState
                 icon={ArrowRightLeft}
