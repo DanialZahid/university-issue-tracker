@@ -38,8 +38,12 @@ export default async function BoardPage({ searchParams }: Props) {
 
   const query = {
     q: filters.q || undefined,
+    status: filters.status,
     category: filters.category,
     location: filters.location,
+    from: filters.from,
+    to: filters.to,
+    sort: filters.sort,
   };
   const totalPages = Math.max(1, Math.ceil(total / BOARD_PAGE_SIZE));
   if (filters.page > totalPages) {
@@ -50,7 +54,9 @@ export default async function BoardPage({ searchParams }: Props) {
       }),
     );
   }
-  const filtered = Boolean(query.q || query.category || query.location);
+  const filtered = Boolean(
+    query.q || query.status || query.category || query.location || query.from,
+  );
 
   return (
     <>

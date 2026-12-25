@@ -12,11 +12,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/ui/common/select';
+import { DateRangePicker } from '@/ui/common/DateRangePicker';
 import { cn } from '@/utils/cn';
 
 type Option = { value: string; label: string };
 
 const ANY = 'any';
+const NEWEST = 'newest';
+
+const STATUS_OPTIONS: Option[] = [
+  { value: ANY, label: 'Any status' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+];
+
+const SORT_OPTIONS: Option[] = [
+  { value: NEWEST, label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+];
 const SEARCH_DELAY_MS = 350;
 
 function FilterSelect({
@@ -61,7 +74,8 @@ export function BoardFilters({
   function setParams(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params.toString());
     for (const [key, value] of Object.entries(changes)) {
-      if (value === null || value === '' || value === ANY) next.delete(key);
+      if (value === null || value === '' || value === ANY || value === NEWEST)
+        next.delete(key);
       else next.set(key, value);
     }
     next.delete('page');
@@ -92,7 +106,13 @@ export function BoardFilters({
 
   const category = params.get('category');
   const location = params.get('location');
-  const active = Boolean(urlQ || category || location);
+  const status = params.get('status');
+  const sort = params.get('sort');
+  const from = params.get('from');
+  const to = params.get('to');
+  const active = Boolean(
+    urlQ || category || location || status || sort || (from && to),
+  );
 
   return (
     <div
@@ -132,6 +152,12 @@ export function BoardFilters({
         )}
       </form>
       <FilterSelect
+        label='Status'
+        value={status ?? ANY}
+        options={STATUS_OPTIONS}
+        onChange={(v) => setParams({ status: v })}
+      />
+      <FilterSelect
         label='Category'
         value={category ?? ANY}
         options={[{ value: ANY, label: 'Any category' }, ...categories]}
@@ -142,6 +168,17 @@ export function BoardFilters({
         value={location ?? ANY}
         options={[{ value: ANY, label: 'Any location' }, ...locations]}
         onChange={(v) => setParams({ location: v })}
+      />
+      <DateRangePicker
+        from={from ?? undefined}
+        to={to ?? undefined}
+        onChange={(f, t) => setParams({ from: f, to: t })}
+      />
+      <FilterSelect
+        label='Sort by'
+        value={sort ?? NEWEST}
+        options={SORT_OPTIONS}
+        onChange={(v) => setParams({ sort: v })}
       />
       {active && (
         <Button

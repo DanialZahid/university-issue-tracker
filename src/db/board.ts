@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/db/client';
+import { dateWhere } from '@/db/manage';
 import type { Prisma } from '@/generated/prisma/client';
 import { BOARD_PAGE_SIZE, type BoardFilters } from '@/schemas/board-filters';
 
@@ -19,6 +20,8 @@ export async function listBoard(filters: BoardFilters) {
   const where: Prisma.ComplaintWhereInput = {
     AND: [
       visibleOnBoard,
+      filters.status ? { status: filters.status } : {},
+      dateWhere(filters.from, filters.to),
       filters.category ? { categoryId: filters.category } : {},
       filters.location ? { locationId: filters.location } : {},
       filters.q ? { title: { contains: filters.q, mode: 'insensitive' } } : {},
@@ -29,7 +32,7 @@ export async function listBoard(filters: BoardFilters) {
     prisma.complaint.count({ where }),
     prisma.complaint.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: filters.sort === 'oldest' ? 'asc' : 'desc' },
       skip: (filters.page - 1) * BOARD_PAGE_SIZE,
       take: BOARD_PAGE_SIZE,
       // No submitter, description, or ticket number: the board shows the

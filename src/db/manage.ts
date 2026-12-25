@@ -160,7 +160,10 @@ function orderFor(
 
 const DAY_MS = 86_400_000;
 
-function dateWhere(from?: string, to?: string): Prisma.ComplaintWhereInput {
+export function dateWhere(
+  from?: string,
+  to?: string,
+): Prisma.ComplaintWhereInput {
   if (!from && !to) return {};
   const [start, end] = from && to && from > to ? [to, from] : [from, to];
   return {
