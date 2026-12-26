@@ -607,6 +607,16 @@ export async function forwardComplaint(
         performedById: user.id,
       },
     });
+    if (c.assignedStaff) {
+      await tx.auditLog.create({
+        data: {
+          action: 'STAFF_ASSIGNED',
+          fromValue: c.assignedStaff.name,
+          complaintId: c.id,
+          performedById: user.id,
+        },
+      });
+    }
     return 'ok' as const;
   });
 
