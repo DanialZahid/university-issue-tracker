@@ -13,6 +13,7 @@ import {
   useSidebar,
 } from '@/ui/common/sidebar';
 import { Button } from '@/ui/common/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/common/tooltip';
 import { cn } from '@/utils/cn';
 import {
   navItems,
@@ -43,8 +44,12 @@ function NavMenu({
               asChild
               // The sliding highlight below replaces the built-in active background.
               isActive={false}
+              // Shown as a tooltip only while the sidebar is an icon rail.
+              tooltip={item.label}
               className={cn(
                 'relative isolate h-10 gap-3 px-3 text-[15px] [&>svg]:size-5',
+                // Icon rail: a centered square, label hidden.
+                'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!',
                 isActive && 'font-medium text-sidebar-accent-foreground',
               )}
             >
@@ -66,7 +71,9 @@ function NavMenu({
                   />
                 )}
                 <item.icon />
-                <span>{item.label}</span>
+                <span className='group-data-[collapsible=icon]:hidden'>
+                  {item.label}
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -78,7 +85,7 @@ function NavMenu({
 
 export function AppSidebarNav({ variant }: { variant: NavVariant }) {
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, state, isMobile } = useSidebar();
   const action = primaryAction[variant];
   const actionActive = action ? pathname === action.href : false;
   const close = () => setOpenMobile(false);
@@ -94,30 +101,47 @@ export function AppSidebarNav({ variant }: { variant: NavVariant }) {
       <SidebarGroup>
         <SidebarGroupContent>
           {action && (
-            <Button
-              asChild
-              className={cn(
-                // bg-clip-border: the base button leaves a transparent 1px border that
-                // shows the sidebar through it as a light edge.
-                'mb-3 h-10 w-full justify-start gap-3 bg-clip-border px-3 text-[15px] shadow-sm [&_svg]:size-5',
-                actionActive && 'bg-primary/80 shadow-none',
-              )}
-            >
-              <Link
-                href={action.href}
-                aria-current={actionActive ? 'page' : undefined}
-                onClick={close}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  asChild
+                  className={cn(
+                    // bg-clip-border: the base button leaves a transparent 1px border that
+                    // shows the sidebar through it as a light edge.
+                    'mb-3 h-10 w-full justify-start gap-3 bg-clip-border px-3 text-[15px] shadow-sm [&_svg]:size-5',
+                    'group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
+                    actionActive && 'bg-primary/80 shadow-none',
+                  )}
+                >
+                  <Link
+                    href={action.href}
+                    aria-current={actionActive ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    <action.icon />
+                    <span className='group-data-[collapsible=icon]:hidden'>
+                      {action.label}
+                    </span>
+                  </Link>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent
+                side='right'
+                hidden={state !== 'collapsed' || isMobile}
               >
-                <action.icon />
                 {action.label}
-              </Link>
-            </Button>
+              </TooltipContent>
+            </Tooltip>
           )}
           <NavMenu items={main} pathname={pathname} onNavigate={close} />
         </SidebarGroupContent>
       </SidebarGroup>
       {[...groups].map(([label, items]) => (
-        <SidebarGroup key={label}>
+        // Headings fade out in the icon rail, so a divider keeps groups apart.
+        <SidebarGroup
+          key={label}
+          className='group-data-[collapsible=icon]:border-t'
+        >
           <SidebarGroupLabel>{label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <NavMenu items={items} pathname={pathname} onNavigate={close} />

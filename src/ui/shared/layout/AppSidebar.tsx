@@ -32,14 +32,14 @@ export function AppSidebar({
   departmentName,
 }: AppSidebarProps) {
   return (
-    <Sidebar>
+    <Sidebar collapsible='icon'>
       {/* Brand only, same height as the top bar so their borders line up. */}
-      <SidebarHeader className='h-14 justify-center border-b bg-linear-to-r from-primary/10 to-transparent px-4 py-0'>
-        <div className='flex items-center gap-3'>
+      <SidebarHeader className='h-14 justify-center border-b bg-linear-to-r from-primary/10 to-transparent px-4 py-0 group-data-[collapsible=icon]:px-0'>
+        <div className='flex items-center gap-3 group-data-[collapsible=icon]:justify-center'>
           <div className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm'>
             <GraduationCap className='size-5' />
           </div>
-          <p className='text-[13px] leading-tight font-semibold'>
+          <p className='text-[13px] leading-tight font-semibold group-data-[collapsible=icon]:hidden'>
             University Complaint and Issue Tracking Platform
           </p>
         </div>
@@ -49,17 +49,30 @@ export function AppSidebar({
         <AppSidebarNav variant={variant} />
       </SidebarContent>
 
-      <SidebarFooter className='gap-2.5 border-t bg-linear-to-t from-primary/8 to-transparent p-4'>
-        <Hint label={userEmail} side='top'>
+      <SidebarFooter className='gap-2.5 border-t bg-linear-to-t from-primary/8 to-transparent p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2'>
+        <Hint
+          label={
+            <>
+              <span className='block'>{userName}</span>
+              <span className='block'>
+                {departmentName ? `Head of ${departmentName}` : roleLabel}
+              </span>
+              <span className='block'>{userEmail}</span>
+            </>
+          }
+          side='top'
+        >
           <div className='flex min-w-0 items-center gap-3'>
             <span className='hidden md:flex'>
               <UserButton />
             </span>
-            <p className='truncate text-sm font-medium'>{userName}</p>
+            <p className='truncate text-sm font-medium group-data-[collapsible=icon]:hidden'>
+              {userName}
+            </p>
           </div>
         </Hint>
         {/* One pill: "Head of Administration" for heads, the role for everyone else. */}
-        <span className='inline-flex max-w-full items-center gap-1.5 self-start rounded-full bg-card px-2.5 py-1 text-xs font-medium shadow-xs ring-1 ring-primary/20'>
+        <span className='inline-flex max-w-full items-center gap-1.5 self-start rounded-full bg-card px-2.5 py-1 text-xs font-medium shadow-xs ring-1 ring-primary/20 group-data-[collapsible=icon]:hidden'>
           {departmentName ? (
             <>
               <DepartmentIcon

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import { UserButton } from '@clerk/nextjs';
 import { getDepartmentName } from '@/db/user';
 import { UserRole } from '@/generated/prisma/enums';
@@ -33,8 +34,11 @@ export async function AppShell({ user, children }: AppShellProps) {
       ? await getDepartmentName(user.departmentId)
       : null;
 
+  // The sidebar writes this cookie when toggled; anything but "false" is open.
+  const sidebarOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
+
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={sidebarOpen}>
       <AppSidebar
         variant={
           user.role === UserRole.SUPERUSER
