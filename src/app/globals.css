@@ -451,7 +451,7 @@
 /* Printed reports: page content only, with bar colors kept. */
 @media print {
   @page {
-    margin: 12mm;
+    margin: 10mm;
   }
   :root {
     --background: #fff;
@@ -470,6 +470,10 @@
   body {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+  /* A screen-height minimum can spill onto a blank last page. */
+  [data-slot='sidebar-wrapper'] {
+    min-height: 0;
   }
   [data-slot='card'] {
     break-inside: avoid;

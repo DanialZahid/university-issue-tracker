@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
 
@@ -18,6 +19,8 @@ const SERIES = [
 ] as const;
 
 const HEIGHT = 190;
+// Fits inside a printed A4 or Letter page.
+const PRINT_WIDTH = 630;
 const PAD = { top: 12, right: 84, bottom: 26, left: 36 };
 
 function niceMax(value: number) {
@@ -39,7 +42,16 @@ export function TrendChart({ points, title }: Props) {
       setWidth(Math.max(320, entry.contentRect.width)),
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    // Redraw at page width, so printing doesn't shrink the labels.
+    const fitPage = () => flushSync(() => setWidth(PRINT_WIDTH));
+    const fitScreen = () => setWidth(Math.max(320, el.clientWidth));
+    window.addEventListener('beforeprint', fitPage);
+    window.addEventListener('afterprint', fitScreen);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('beforeprint', fitPage);
+      window.removeEventListener('afterprint', fitScreen);
+    };
   }, []);
 
   const totals = {

@@ -59,7 +59,7 @@ function Tile({
   href?: string;
 }) {
   const box =
-    'flex break-inside-avoid items-center gap-4 rounded-xl border bg-card p-5 shadow-xs';
+    'flex break-inside-avoid items-center gap-4 rounded-xl border bg-card p-5 shadow-xs print:p-3';
   const content = (
     <>
       <span
