@@ -7,6 +7,7 @@ import {
 import { prisma } from '@/db/client';
 import { managerScope, type UpdateOutcome } from '@/db/manage';
 import { UserRole, type ComplaintStatus } from '@/generated/prisma/enums';
+import { NO_PLACE } from '@/schemas/complaint';
 import { formatTicketNumber } from '@/utils/ticket';
 
 type ScopeUser = { role: UserRole; departmentId: string | null };
@@ -42,6 +43,7 @@ export async function getDuplicateInfo(
       locationDetail: true,
       categoryId: true,
       locationId: true,
+      location: { select: { name: true } },
       createdAt: true,
       archivedAt: true,
       duplicateOf: linked,
@@ -65,7 +67,15 @@ export async function getDuplicateInfo(
   };
   if (info.original || c.archivedAt || c.status === 'RESOLVED') return info;
 
-  // Same rule as "similar issues" on the submit form, around this report's date.
+  // Based on "similar issues" on the submit form, around this report's date.
+  // "No specific place" can be about any location, so it matches in both
+  // directions; otherwise a newer report without one could never be linked.
+  const places =
+    c.location.name === NO_PLACE
+      ? {}
+      : {
+          OR: [{ locationId: c.locationId }, { location: { name: NO_PLACE } }],
+        };
   const candidates = await prisma.complaint.findMany({
     where: {
       AND: [
@@ -73,7 +83,6 @@ export async function getDuplicateInfo(
         {
           id: { not: c.id },
           categoryId: c.categoryId,
-          locationId: c.locationId,
           archivedAt: null,
           status: { in: ['PENDING', 'IN_PROGRESS'] },
           createdAt: {
@@ -82,6 +91,7 @@ export async function getDuplicateInfo(
           },
           OR: [{ duplicateOfId: null }, { duplicateOfId: { not: c.id } }],
         },
+        places,
       ],
     },
     orderBy: { createdAt: 'desc' },
