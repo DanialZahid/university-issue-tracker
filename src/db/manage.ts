@@ -825,3 +825,42 @@ export async function findReusedImages(
     elsewhere: hidden.size,
   };
 }
+
+// Open work per staff member, most loaded first. Effort is hands-on time, so
+// it adds up across a person's assigned complaints.
+export async function getStaffWorkload(user: ScopeUser) {
+  const staff = await prisma.staffMember.findMany({
+    where:
+      user.role === UserRole.SUPERUSER
+        ? {}
+        : { departmentId: user.departmentId ?? '' },
+    select: {
+      id: true,
+      name: true,
+      isActive: true,
+      department: { select: { name: true } },
+      assignedComplaints: {
+        where: { archivedAt: null, status: { not: 'RESOLVED' } },
+        select: { estimatedEffortMinutes: true },
+      },
+    },
+    orderBy: { name: 'asc' },
+  });
+  return (
+    staff
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        isActive: s.isActive,
+        department: s.department.name,
+        open: s.assignedComplaints.length,
+        minutes: s.assignedComplaints.reduce(
+          (sum, c) => sum + c.estimatedEffortMinutes,
+          0,
+        ),
+      }))
+      // Someone inactive only matters while they still hold open work.
+      .filter((s) => s.isActive || s.open > 0)
+      .sort((a, b) => b.minutes - a.minutes)
+  );
+}

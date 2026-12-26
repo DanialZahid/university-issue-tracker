@@ -10,6 +10,7 @@ export type { SavedReplyItem } from './ReplyPickerDialog';
 export { RequestInfoDialog } from './RequestInfoDialog';
 export { TrendChart } from './TrendChart';
 export { BreakdownBars } from './BreakdownBars';
+export { StaffWorkload } from './StaffWorkload';
 export { HeadDialog } from './HeadDialog';
 export { StaffDialog } from './StaffDialog';
 export { CategoryDialog } from './CategoryDialog';

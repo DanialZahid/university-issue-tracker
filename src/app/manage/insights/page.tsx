@@ -8,10 +8,15 @@ import {
   Tag,
   type LucideIcon,
 } from 'lucide-react';
-import { getDailyTrend, getInsights, managerScope } from '@/db/manage';
+import {
+  getDailyTrend,
+  getInsights,
+  getStaffWorkload,
+  managerScope,
+} from '@/db/manage';
 import { getDepartmentName } from '@/db/user';
 import { queueFiltersSchema } from '@/schemas/queue-filters';
-import { BreakdownBars, TrendChart } from '@/ui/manage';
+import { BreakdownBars, StaffWorkload, TrendChart } from '@/ui/manage';
 import { PageHeader } from '@/ui/shared/layout';
 import { requireManager } from '@/utils/session';
 
@@ -46,12 +51,13 @@ function Tile({
 export default async function InsightsPage() {
   const user = await requireManager();
   const scope = managerScope(user);
-  const [insights, trend, departmentName] = await Promise.all([
+  const [insights, trend, departmentName, workload] = await Promise.all([
     getInsights(scope),
     getDailyTrend(scope, queueFiltersSchema.parse({})),
     user.role === 'DEPARTMENT_HEAD'
       ? getDepartmentName(user.departmentId)
       : null,
+    getStaffWorkload(user),
   ]);
   const where = departmentName ?? 'all departments';
 
@@ -98,6 +104,10 @@ export default async function InsightsPage() {
             rows={insights.byLocation}
           />
         </div>
+        <StaffWorkload
+          rows={workload}
+          showDepartment={user.role === 'SUPERUSER'}
+        />
       </div>
     </>
   );
