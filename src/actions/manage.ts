@@ -12,6 +12,7 @@ import {
   setArchived,
   type UpdateOutcome,
 } from '@/db/manage';
+import { linkDuplicate, unlinkDuplicate } from '@/db/duplicates';
 import {
   effortUpdateSchema,
   priorityUpdateSchema,
@@ -20,6 +21,8 @@ import {
   forwardSchema,
   noteSchema,
   requestInfoSchema,
+  duplicateSchema,
+  unlinkDuplicateSchema,
 } from '@/schemas/manage-actions';
 import { statusLabels } from '@/utils/complaint-labels';
 import { formatEffort } from '@/utils/effort';
@@ -221,4 +224,35 @@ export async function toggleArchive(
     ticketNumber,
     archive === 'archive' ? 'Complaint archived.' : 'Complaint restored.',
   );
+}
+
+export async function markDuplicate(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const user = await requireManager();
+  const parsed = duplicateSchema.safeParse({
+    ticketNumber: formData.get('ticketNumber'),
+    original: formData.get('original'),
+  });
+  if (!parsed.success) return { status: 'error', message: 'Invalid request.' };
+
+  const { ticketNumber, original } = parsed.data;
+  const outcome = await linkDuplicate(user, ticketNumber, original);
+  return finish(outcome, ticketNumber, 'Marked as a duplicate.');
+}
+
+export async function removeDuplicate(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const user = await requireManager();
+  const parsed = unlinkDuplicateSchema.safeParse({
+    ticketNumber: formData.get('ticketNumber'),
+  });
+  if (!parsed.success) return { status: 'error', message: 'Invalid request.' };
+
+  const { ticketNumber } = parsed.data;
+  const outcome = await unlinkDuplicate(user, ticketNumber);
+  return finish(outcome, ticketNumber, 'Duplicate link removed.');
 }

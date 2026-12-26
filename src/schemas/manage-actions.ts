@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EFFORT_OPTIONS } from '@/schemas/admin';
+import { parseTicketNumber } from '@/utils/ticket';
 
 const ticketNumber = z.coerce.number().int().positive();
 const status = z.enum(['PENDING', 'IN_PROGRESS', 'RESOLVED']);
@@ -52,6 +53,16 @@ export const archiveSchema = z.object({
   ticketNumber,
   archive: z.enum(['archive', 'restore']),
 });
+
+export const duplicateSchema = z.object({
+  ticketNumber,
+  original: z
+    .string()
+    .transform((v) => parseTicketNumber(v))
+    .pipe(z.number().int().positive()),
+});
+
+export const unlinkDuplicateSchema = z.object({ ticketNumber });
 
 export const requestInfoSchema = z.object({
   ticketNumber,

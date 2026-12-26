@@ -14,6 +14,7 @@ import {
   getComplaintForManager,
   listDepartments,
 } from '@/db/manage';
+import { getDuplicateInfo } from '@/db/duplicates';
 import { Button } from '@/ui/common/button';
 import { CopyButton } from '@/ui/common/CopyButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
@@ -76,11 +77,14 @@ export default async function ManageComplaintPage({
 
   if (!complaint) notFound();
 
-  const reused = await findReusedImages(
-    complaint.ticketNumber,
-    complaint.attachments.map((a) => a.sha256),
-    user,
-  );
+  const [reused, duplicates] = await Promise.all([
+    findReusedImages(
+      complaint.ticketNumber,
+      complaint.attachments.map((a) => a.sha256),
+      user,
+    ),
+    getDuplicateInfo(complaint.ticketNumber, user),
+  ]);
 
   const archived = complaint.archivedAt !== null;
   const request = complaint.infoRequestedAt
@@ -215,6 +219,9 @@ export default async function ManageComplaintPage({
           </Card>
 
           <ComplaintChecks
+            ticketNumber={complaint.ticketNumber}
+            archived={archived}
+            duplicates={duplicates}
             images={{
               total: complaint.attachments.length,
               withCamera: complaint.attachments.filter((a) => a.hasCameraExif)

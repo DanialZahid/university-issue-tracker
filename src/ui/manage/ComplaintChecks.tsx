@@ -12,8 +12,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
 import { cn } from '@/utils/cn';
 import { formatTicketNumber } from '@/utils/ticket';
+import type { DuplicateInfo } from '@/db/duplicates';
+import { DuplicateCheck } from './DuplicateCheck';
 
 type Props = {
+  ticketNumber: number;
+  archived: boolean;
+  duplicates: DuplicateInfo;
   images: {
     total: number;
     withCamera: number;
@@ -95,14 +100,26 @@ function imageChecks({ total, withCamera, reused }: Props['images']): Check[] {
   ];
 }
 
-export function ComplaintChecks({ images }: Props) {
+export function ComplaintChecks({
+  ticketNumber,
+  archived,
+  duplicates,
+  images,
+}: Props) {
+  const flagged = duplicates.matches.length > 0 || duplicates.original !== null;
   const checks: Check[] = [
     ...imageChecks(images),
     {
       icon: Copy,
       label: 'Possible duplicates',
-      text: 'Similar open complaints from the same place and category will be flagged here.',
-      tone: 'muted',
+      text: (
+        <DuplicateCheck
+          ticketNumber={ticketNumber}
+          info={duplicates}
+          locked={archived}
+        />
+      ),
+      tone: flagged ? 'warn' : 'good',
     },
   ];
   return (
@@ -124,9 +141,9 @@ export function ComplaintChecks({ images }: Props) {
             >
               <Icon className='size-5' />
             </span>
-            <div>
+            <div className='min-w-0'>
               <p className='font-medium'>{label}</p>
-              <p className='mt-0.5 text-sm text-muted-foreground'>{text}</p>
+              <div className='mt-0.5 text-sm text-muted-foreground'>{text}</div>
             </div>
           </div>
         ))}
