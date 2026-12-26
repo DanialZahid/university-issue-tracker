@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FilePlus2,
   LayoutDashboard,
+  ListOrdered,
   Megaphone,
   Tags,
   UserCog,
@@ -56,6 +57,11 @@ const notificationsItem: NavItem = {
 function managerItems(extra: NavItem[] = []): NavItem[] {
   return [
     { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
+    {
+      label: 'Resolve first',
+      href: '/manage/resolve-first',
+      icon: ListOrdered,
+    },
     { label: 'Insights', href: '/manage/insights', icon: ChartNoAxesCombined },
     {
       label: 'Forwarded out',

@@ -18,6 +18,8 @@ function crumbsFor(pathname: string, back: string | null): Crumb[] {
         back ? Object.fromEntries(new URLSearchParams(back)) : {},
       ),
     };
+    if (parts[1] === 'resolve-first') return [{ label: 'Resolve first' }];
+    if (parts[1] === 'forwarded') return [{ label: 'Forwarded out' }];
     if (parts[1] === 'insights') return [{ label: 'Insights' }];
     if (parts[1] === 'users') return [{ label: 'Users and roles' }];
     if (parts[1] === 'categories') {
