@@ -365,24 +365,26 @@ function FormBody({
           />
         </FormField>
 
-        <FormField
-          label='Description'
-          htmlFor='description'
-          required
-          error={errors['description']}
-          hint={`${LIMITS.description.min} to ${LIMITS.description.max} characters.`}
-          count={{ current: description.length, max: LIMITS.description.max }}
-        >
-          <Textarea
-            id='description'
-            name='description'
-            rows={5}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={LIMITS.description.max}
-            aria-invalid={!!errors['description']}
-            aria-describedby={describedBy('description')}
-          />
+        <div className='space-y-2'>
+          <FormField
+            label='Description'
+            htmlFor='description'
+            required
+            error={errors['description']}
+            hint={`${LIMITS.description.min} to ${LIMITS.description.max} characters.`}
+            count={{ current: description.length, max: LIMITS.description.max }}
+          >
+            <Textarea
+              id='description'
+              name='description'
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={LIMITS.description.max}
+              aria-invalid={!!errors['description']}
+              aria-describedby={describedBy('description')}
+            />
+          </FormField>
           {aiEnabled && (
             <DraftDescription
               title={title}
@@ -397,7 +399,7 @@ function FormBody({
               onUse={setDescription}
             />
           )}
-        </FormField>
+        </div>
 
         <FormField
           label='Category'
