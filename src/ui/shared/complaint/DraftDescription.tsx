@@ -86,6 +86,7 @@ export function DraftDescription({
           type='button'
           variant='outline'
           size='sm'
+          className='border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100 hover:text-violet-900'
           disabled={!ready}
           onClick={() => changeOpen(true)}
         >
