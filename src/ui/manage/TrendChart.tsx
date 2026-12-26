@@ -10,7 +10,7 @@ type Point = {
   submitted: number;
   resolved: number;
 };
-type Props = { points: Point[] };
+type Props = { points: Point[]; title: string };
 
 const SERIES = [
   { key: 'submitted', label: 'Submitted', color: '#2a78d6' },
@@ -27,7 +27,7 @@ function niceMax(value: number) {
   return nice * step;
 }
 
-export function TrendChart({ points }: Props) {
+export function TrendChart({ points, title }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
@@ -59,6 +59,8 @@ export function TrendChart({ points }: Props) {
 
   // Direct labels at the line ends, nudged apart if they would overlap.
   const last = points.length - 1;
+  // About six date labels, never closer than a week apart.
+  const labelStep = Math.max(7, Math.ceil(points.length / 6));
   const endY = SERIES.map((s) => y(points[last]?.[s.key] ?? 0));
   if (Math.abs(endY[0] - endY[1]) < 14) {
     const mid = (endY[0] + endY[1]) / 2;
@@ -82,7 +84,7 @@ export function TrendChart({ points }: Props) {
       <CardHeader className='flex flex-wrap items-center justify-between gap-3'>
         <CardTitle className='flex items-center gap-2'>
           <TrendingUp className='size-5' />
-          Last 30 days
+          {title}
         </CardTitle>
         <ul className='flex flex-wrap items-center gap-4 text-sm'>
           {SERIES.map((s) => (
@@ -105,9 +107,10 @@ export function TrendChart({ points }: Props) {
           <svg
             width={width}
             height={HEIGHT}
+            viewBox={`0 0 ${width} ${HEIGHT}`}
             role='img'
-            aria-label={`Complaints per day over the last 30 days: ${totals.submitted} submitted, ${totals.resolved} resolved. A table view follows.`}
-            className='block overflow-visible'
+            aria-label={`Complaints per day, ${title}: ${totals.submitted} submitted, ${totals.resolved} resolved. A table view follows.`}
+            className='block max-w-full overflow-visible print:h-auto'
           >
             {(max % 2 === 0 ? [0, 0.5, 1] : [0, 1]).map((t) => (
               <g key={t}>
@@ -130,7 +133,8 @@ export function TrendChart({ points }: Props) {
               </g>
             ))}
             {points.map((p, i) =>
-              (i % 7 === 0 && last - i > 3) || i === last ? (
+              (i % labelStep === 0 && last - i > labelStep / 2) ||
+              i === last ? (
                 <text
                   key={p.day}
                   x={x(i)}
@@ -152,6 +156,15 @@ export function TrendChart({ points }: Props) {
                   strokeLinejoin='round'
                   strokeLinecap='round'
                 />
+                {/* A one-day period has no line to draw. */}
+                {points.length === 1 && (
+                  <circle
+                    cx={x(0)}
+                    cy={y(points[0][s.key])}
+                    r={4}
+                    fill={s.color}
+                  />
+                )}
                 <text
                   x={x(last) + 8}
                   y={endY[i] + 4}
@@ -230,7 +243,7 @@ export function TrendChart({ points }: Props) {
             </div>
           )}
         </div>
-        <details className='mt-2 text-sm'>
+        <details className='mt-2 text-sm print:hidden'>
           <summary className='cursor-pointer text-muted-foreground hover:text-foreground'>
             View as table
           </summary>

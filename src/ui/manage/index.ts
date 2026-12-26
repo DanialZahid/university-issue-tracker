@@ -10,6 +10,8 @@ export { NoteForm } from './NoteForm';
 export type { SavedReplyItem } from './ReplyPickerDialog';
 export { RequestInfoDialog } from './RequestInfoDialog';
 export { TrendChart } from './TrendChart';
+export { InsightsFilters } from './InsightsFilters';
+export { PrintButton } from './PrintButton';
 export { BreakdownBars } from './BreakdownBars';
 export { StaffWorkload } from './StaffWorkload';
 export { HeadDialog } from './HeadDialog';

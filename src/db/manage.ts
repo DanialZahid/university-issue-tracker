@@ -762,26 +762,21 @@ export type TrendPoint = {
 // filter: the chart has its own 30-day window).
 export async function getDailyTrend(
   scope: Prisma.ComplaintWhereInput,
-  filters: QueueFilters,
-  days = 30,
+  from: string,
+  to: string,
 ): Promise<TrendPoint[]> {
-  const todayStart = campusDayStart(campusYmd(new Date()));
-  const start = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
-  const base: Prisma.ComplaintWhereInput[] = [
-    scope,
-    searchWhere(filters.q),
-    filters.category ? { categoryId: filters.category } : {},
-    filters.location ? { locationId: filters.location } : {},
-    filters.priority ? { priority: filters.priority } : {},
-  ];
+  const start = campusDayStart(from);
+  const end = new Date(campusDayStart(to).getTime() + DAY_MS);
+  const days = Math.round((end.getTime() - start.getTime()) / DAY_MS);
+  const range = { gte: start, lt: end };
 
   const [created, resolved] = await Promise.all([
     prisma.complaint.findMany({
-      where: { AND: [...base, { createdAt: { gte: start } }] },
+      where: { AND: [scope, { createdAt: range }] },
       select: { createdAt: true },
     }),
     prisma.complaint.findMany({
-      where: { AND: [...base, { resolvedAt: { gte: start } }] },
+      where: { AND: [scope, { resolvedAt: range }] },
       select: { resolvedAt: true },
     }),
   ]);
@@ -809,34 +804,73 @@ export async function getDailyTrend(
   return [...points.values()];
 }
 
-export async function getInsights(scope: Prisma.ComplaintWhereInput) {
-  const since = new Date(Date.now() - 30 * DAY_MS);
+const AGE_BUCKETS = [
+  { name: 'Under 3 days', minDays: 0 },
+  { name: '3 to 6 days', minDays: 3 },
+  { name: '7 to 13 days', minDays: 7 },
+  { name: '14 days or more', minDays: 14 },
+];
+
+// Open counts and breakdowns are the current state. Only the average time to
+// resolve follows the period.
+export async function getInsights(
+  scope: Prisma.ComplaintWhereInput,
+  from: string,
+  to: string,
+) {
   const open: Prisma.ComplaintWhereInput = {
     AND: [
       scope,
       { archivedAt: null, status: { in: ['PENDING', 'IN_PROGRESS'] } },
     ],
   };
+  const period = {
+    gte: campusDayStart(from),
+    lt: new Date(campusDayStart(to).getTime() + DAY_MS),
+  };
 
-  const [resolved, openCount, byCategory, byLocation, categories, locations] =
-    await Promise.all([
-      prisma.complaint.count({
-        where: { AND: [scope, { resolvedAt: { gte: since } }] },
-      }),
-      prisma.complaint.count({ where: open }),
-      prisma.complaint.groupBy({
-        by: ['categoryId'],
-        where: open,
-        _count: { _all: true },
-      }),
-      prisma.complaint.groupBy({
-        by: ['locationId'],
-        where: open,
-        _count: { _all: true },
-      }),
-      prisma.category.findMany({ select: { id: true, name: true } }),
-      prisma.location.findMany({ select: { id: true, name: true } }),
-    ]);
+  const [
+    openRows,
+    criticalCount,
+    resolved,
+    byCategory,
+    byLocation,
+    categories,
+    locations,
+  ] = await Promise.all([
+    prisma.complaint.findMany({ where: open, select: { createdAt: true } }),
+    prisma.complaint.count({
+      where: { AND: [open, { priority: 'CRITICAL' }] },
+    }),
+    // A withdrawn complaint was not resolved by anyone, so it would skew this.
+    prisma.complaint.findMany({
+      where: { AND: [scope, { resolvedAt: period, withdrawnAt: null }] },
+      select: { createdAt: true, resolvedAt: true },
+    }),
+    prisma.complaint.groupBy({
+      by: ['categoryId'],
+      where: open,
+      _count: { _all: true },
+    }),
+    prisma.complaint.groupBy({
+      by: ['locationId'],
+      where: open,
+      _count: { _all: true },
+    }),
+    prisma.category.findMany({ select: { id: true, name: true } }),
+    prisma.location.findMany({ select: { id: true, name: true } }),
+  ]);
+
+  const now = Date.now();
+  const byAge = AGE_BUCKETS.map((b) => ({ name: b.name, count: 0 }));
+  for (const c of openRows) {
+    const age = Math.floor((now - c.createdAt.getTime()) / DAY_MS);
+    const index = AGE_BUCKETS.findLastIndex((b) => age >= b.minDays);
+    byAge[Math.max(0, index)].count++;
+  }
+  const durations = resolved.flatMap((c) =>
+    c.resolvedAt ? [c.resolvedAt.getTime() - c.createdAt.getTime()] : [],
+  );
 
   const named = (
     rows: { id: string; count: number }[],
@@ -844,6 +878,7 @@ export async function getInsights(scope: Prisma.ComplaintWhereInput) {
   ) =>
     rows
       .map((r) => ({
+        id: r.id,
         name: names.find((n) => n.id === r.id)?.name ?? 'Unknown',
         count: r.count,
       }))
@@ -851,8 +886,14 @@ export async function getInsights(scope: Prisma.ComplaintWhereInput) {
       .sort((a, b) => b.count - a.count);
 
   return {
-    resolvedCount: resolved,
-    openCount,
+    openCount: openRows.length,
+    criticalCount,
+    // The last two age buckets.
+    overWeekCount: byAge[2].count + byAge[3].count,
+    byAge,
+    averageResolveMs: durations.length
+      ? durations.reduce((sum, ms) => sum + ms, 0) / durations.length
+      : null,
     byCategory: named(
       byCategory.map((g) => ({ id: g.categoryId, count: g._count._all })),
       categories,

@@ -447,3 +447,21 @@
     display: none;
   }
 }
+
+/* Printed reports: page content only, with bar colors kept. */
+@media print {
+  [data-slot='sidebar'],
+  [data-slot='sidebar-gap'],
+  [data-slot='sidebar-container'],
+  [data-slot='sidebar-inset'] > header,
+  .app-backdrop {
+    display: none !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-slot='card'] {
+    break-inside: avoid;
+  }
+}
