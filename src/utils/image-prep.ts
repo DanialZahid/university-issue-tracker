@@ -1,40 +1,123 @@
 import { IMAGE_LIMITS } from '@/schemas/attachment';
 
-// True when a JPEG carries a camera make or model in its EXIF data.
-// Read from the original file, because compression removes EXIF.
-// Advisory only: EXIF is easy to edit or strip.
-export async function hasCameraExif(file: File): Promise<boolean | null> {
-  if (file.type !== 'image/jpeg') return null;
+export type CameraExif = {
+  // Null when the format is not checked (only JPEG is read).
+  hasCameraExif: boolean | null;
+  cameraModel: string | null;
+  takenAt: string | null;
+};
+
+// Tags read from EXIF. The GPS block is never opened.
+const TAG = {
+  make: 0x010f,
+  model: 0x0110,
+  exifIfd: 0x8769,
+  takenAt: 0x9003,
+  offset: 0x9011,
+};
+
+// Photos without their own time zone are read as campus time.
+const CAMPUS_OFFSET = '+05:00';
+
+// Camera and capture date from a JPEG. Read from the original file, because
+// compression removes EXIF. Advisory only: EXIF is easy to edit or strip.
+export async function readCameraExif(file: File): Promise<CameraExif> {
+  const none = { cameraModel: null, takenAt: null };
+  if (file.type !== 'image/jpeg') return { hasCameraExif: null, ...none };
   const view = new DataView(await file.slice(0, 128 * 1024).arrayBuffer());
-  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return false;
+  const tiff = findTiff(view);
+  if (tiff === null) return { hasCameraExif: false, ...none };
+
+  const little = view.getUint16(tiff) === 0x4949;
+  const main = readIfd(view, tiff, view.getUint32(tiff + 4, little), little);
+  const exifEntry = main.get(TAG.exifIfd);
+  const exif =
+    exifEntry === undefined
+      ? new Map<number, number>()
+      : readIfd(view, tiff, view.getUint32(exifEntry + 8, little), little);
+
+  const text = (ifd: Map<number, number>, tag: number) => {
+    const entry = ifd.get(tag);
+    return entry === undefined ? '' : readText(view, tiff, entry, little);
+  };
+  const make = text(main, TAG.make);
+  const model = text(main, TAG.model);
+  const brand = make.split(' ')[0]?.toLowerCase() ?? '';
+  // Many models already start with the brand ("Canon EOS 80D").
+  const device =
+    brand && model.toLowerCase().startsWith(brand)
+      ? model
+      : `${make} ${model}`.trim();
+
+  return {
+    hasCameraExif: main.has(TAG.make) || main.has(TAG.model),
+    cameraModel: device.slice(0, 80) || null,
+    takenAt: toIso(text(exif, TAG.takenAt), text(exif, TAG.offset)),
+  };
+}
+
+// Start of the TIFF header inside the "Exif" APP1 segment.
+function findTiff(view: DataView): number | null {
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
   let offset = 2;
   while (offset + 4 <= view.byteLength) {
     const marker = view.getUint16(offset);
     const length = view.getUint16(offset + 2);
-    // APP1 segment that starts with "Exif\0\0".
-    if (marker === 0xffe1 && view.getUint32(offset + 4) === 0x45786966) {
-      return readMakeOrModel(view, offset + 10);
+    if (
+      marker === 0xffe1 &&
+      offset + 18 <= view.byteLength &&
+      view.getUint32(offset + 4) === 0x45786966
+    ) {
+      return offset + 10;
     }
-    if ((marker & 0xff00) !== 0xff00) return false;
+    if ((marker & 0xff00) !== 0xff00) return null;
     offset += 2 + length;
   }
-  return false;
+  return null;
 }
 
-function readMakeOrModel(view: DataView, tiff: number): boolean {
-  if (tiff + 8 > view.byteLength) return false;
-  const little = view.getUint16(tiff) === 0x4949;
-  const ifd = tiff + view.getUint32(tiff + 4, little);
-  if (ifd + 2 > view.byteLength) return false;
+// Tag number to the position of its 12-byte entry.
+function readIfd(
+  view: DataView,
+  tiff: number,
+  start: number,
+  little: boolean,
+): Map<number, number> {
+  const entries = new Map<number, number>();
+  const ifd = tiff + start;
+  if (ifd + 2 > view.byteLength) return entries;
   const count = view.getUint16(ifd, little);
   for (let i = 0; i < count; i++) {
     const entry = ifd + 2 + i * 12;
     if (entry + 12 > view.byteLength) break;
-    const tag = view.getUint16(entry, little);
-    // 0x010f Make, 0x0110 Model
-    if (tag === 0x010f || tag === 0x0110) return true;
+    entries.set(view.getUint16(entry, little), entry);
   }
-  return false;
+  return entries;
+}
+
+function readText(
+  view: DataView,
+  tiff: number,
+  entry: number,
+  little: boolean,
+): string {
+  const length = view.getUint32(entry + 4, little);
+  // Up to 4 bytes sit in the entry itself; longer text is stored elsewhere.
+  const start =
+    length <= 4 ? entry + 8 : tiff + view.getUint32(entry + 8, little);
+  if (length > 200 || start + length > view.byteLength) return '';
+  const bytes = new Uint8Array(view.buffer, start, length);
+  return new TextDecoder().decode(bytes).split('\0')[0]?.trim() ?? '';
+}
+
+// EXIF dates look like "2026:12:26 14:05:09".
+function toIso(value: string, offset: string): string | null {
+  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, year, month, day, time] = match;
+  const zone = /^[+-]\d{2}:\d{2}$/.test(offset) ? offset : CAMPUS_OFFSET;
+  const date = new Date(`${year}-${month}-${day}T${time}${zone}`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export async function compressImage(

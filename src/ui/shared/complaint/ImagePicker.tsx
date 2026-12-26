@@ -11,7 +11,7 @@ import {
   uploadFolder,
   type AttachmentInput,
 } from '@/schemas/attachment';
-import { compressImage, hasCameraExif, sha256Hex } from '@/utils/image-prep';
+import { compressImage, readCameraExif, sha256Hex } from '@/utils/image-prep';
 
 type Item = {
   key: string;
@@ -84,7 +84,7 @@ export function ImagePicker({
 
   async function process(file: File, key: string) {
     try {
-      const camera = await hasCameraExif(file);
+      const camera = await readCameraExif(file);
       const { blob, type } = await compressImage(file);
       if (blob.size > IMAGE_LIMITS.maxStoredBytes) {
         throw new Error('Still too large after compression.');
@@ -112,7 +112,7 @@ export function ImagePicker({
           mimeType: type,
           sizeBytes: blob.size,
           sha256,
-          hasCameraExif: camera,
+          ...camera,
         },
       });
     } catch (error) {

@@ -6,6 +6,8 @@ model Attachment {
   sizeBytes     Int
   sha256        String
   hasCameraExif Boolean?
+  cameraModel   String?
+  takenAt       DateTime?
   createdAt     DateTime @default(now())
 
   complaintId String

@@ -43,6 +43,8 @@ export const ATTACHMENT_SELECT = {
     sizeBytes: true,
     sha256: true,
     hasCameraExif: true,
+    cameraModel: true,
+    takenAt: true,
   },
 } as const;
 
@@ -103,6 +105,8 @@ export async function createComplaint(
           sizeBytes: a.sizeBytes,
           sha256: a.sha256,
           hasCameraExif: a.hasCameraExif,
+          cameraModel: a.cameraModel,
+          takenAt: a.takenAt,
         })),
       },
       auditLogs: {

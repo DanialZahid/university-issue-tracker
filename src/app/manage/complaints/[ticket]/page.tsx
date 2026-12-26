@@ -227,7 +227,9 @@ export default async function ManageComplaintPage({
               withCamera: complaint.attachments.filter((a) => a.hasCameraExif)
                 .length,
               reused,
+              photos: complaint.attachments,
             }}
+            reportedAt={complaint.createdAt}
           />
         </aside>
       </div>

@@ -23,6 +23,9 @@ export const attachmentSchema = z.object({
   sizeBytes: z.number().int().positive().max(IMAGE_LIMITS.maxStoredBytes),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   hasCameraExif: z.boolean().nullable(),
+  // Defaults keep drafts saved before these fields existed.
+  cameraModel: z.string().trim().max(80).nullable().default(null),
+  takenAt: z.iso.datetime().nullable().default(null),
 });
 
 export const attachmentsSchema = z

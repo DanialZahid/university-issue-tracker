@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
+  CalendarClock,
   Camera,
   Copy,
   CopyX,
@@ -10,7 +11,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/common/card';
+import { Hint } from '@/ui/common/Hint';
 import { cn } from '@/utils/cn';
+import { formatAge, formatDateTime, isoDate } from '@/utils/date';
 import { formatTicketNumber } from '@/utils/ticket';
 import type { DuplicateInfo } from '@/db/duplicates';
 import { DuplicateCheck } from './DuplicateCheck';
@@ -23,7 +26,9 @@ type Props = {
     total: number;
     withCamera: number;
     reused: { images: number; tickets: number[]; elsewhere: number };
+    photos: { takenAt: Date | null; cameraModel: string | null }[];
   };
+  reportedAt: Date;
 };
 
 type Check = {
@@ -65,7 +70,72 @@ function ReusedText({ reused }: { reused: Props['images']['reused'] }) {
   );
 }
 
-function imageChecks({ total, withCamera, reused }: Props['images']): Check[] {
+const OLD_PHOTO_MS = 7 * 86_400_000;
+// Allows for a phone clock that runs slightly fast.
+const CLOCK_SLACK_MS = 10 * 60_000;
+
+function photoCheck(
+  photos: Props['images']['photos'],
+  reportedAt: Date,
+): Check {
+  const label = 'Photo date and device';
+  if (photos.every((p) => !p.takenAt && !p.cameraModel)) {
+    return {
+      icon: CalendarClock,
+      label,
+      text: 'No capture date or device recorded.',
+      tone: 'muted',
+    };
+  }
+  const age = (takenAt: Date) => reportedAt.getTime() - takenAt.getTime();
+  const suspect = photos.some(
+    (p) =>
+      p.takenAt &&
+      (age(p.takenAt) > OLD_PHOTO_MS || age(p.takenAt) < -CLOCK_SLACK_MS),
+  );
+  return {
+    icon: CalendarClock,
+    label,
+    tone: suspect ? 'warn' : 'good',
+    text: (
+      <ul className='space-y-1'>
+        {photos.map((photo, i) => (
+          <li key={i}>
+            {photos.length > 1 && `Image ${i + 1}: `}
+            {photo.takenAt ? (
+              <>
+                Taken{' '}
+                <Hint label={formatDateTime(photo.takenAt)}>
+                  <time dateTime={isoDate(photo.takenAt)}>
+                    {age(photo.takenAt) < -CLOCK_SLACK_MS
+                      ? 'after the report (check the date)'
+                      : age(photo.takenAt) < 60_000
+                        ? 'just before the report'
+                        : `${formatAge(photo.takenAt, reportedAt)} before the report`}
+                  </time>
+                </Hint>
+              </>
+            ) : (
+              'Date not recorded'
+            )}
+            {photo.cameraModel ? ` on ${photo.cameraModel}` : ''}.
+            {photo.takenAt && age(photo.takenAt) > OLD_PHOTO_MS && (
+              <span className='font-medium text-amber-700'>
+                {' '}
+                Older than 7 days.
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    ),
+  };
+}
+
+function imageChecks(
+  { total, withCamera, reused, photos }: Props['images'],
+  reportedAt: Date,
+): Check[] {
   if (total === 0) {
     return [
       {
@@ -87,6 +157,7 @@ function imageChecks({ total, withCamera, reused }: Props['images']): Check[] {
           : `No camera details in ${total === 1 ? 'the image' : 'these images'}. It may be a screenshot, edited, or saved from elsewhere.`,
       tone: withCamera > 0 ? 'good' : 'muted',
     },
+    photoCheck(photos, reportedAt),
     {
       icon: found ? CopyX : Copy,
       label: 'Reused images',
@@ -105,10 +176,11 @@ export function ComplaintChecks({
   archived,
   duplicates,
   images,
+  reportedAt,
 }: Props) {
   const flagged = duplicates.matches.length > 0 || duplicates.original !== null;
   const checks: Check[] = [
-    ...imageChecks(images),
+    ...imageChecks(images, reportedAt),
     {
       icon: Copy,
       label: 'Possible duplicates',
