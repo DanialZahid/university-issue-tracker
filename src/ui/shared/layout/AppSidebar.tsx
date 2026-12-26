@@ -1,5 +1,4 @@
 import { UserButton } from '@clerk/nextjs';
-import { GraduationCap } from 'lucide-react';
 import { Hint } from '@/ui/common/Hint';
 import { TruncatedText } from '@/ui/common/TruncatedText';
 import {
@@ -11,6 +10,7 @@ import {
 import { DepartmentIcon } from '@/ui/shared/department';
 import type { UserRole } from '@/generated/prisma/enums';
 import { AppSidebarNav } from './AppSidebarNav';
+import { SidebarBrand } from './SidebarBrand';
 import { RoleIcon } from './RoleIcon';
 import type { NavVariant } from './nav-items';
 
@@ -35,14 +35,7 @@ export function AppSidebar({
     <Sidebar collapsible='icon'>
       {/* Brand only, same height as the top bar so their borders line up. */}
       <SidebarHeader className='h-14 justify-center border-b bg-linear-to-r from-primary/10 to-transparent px-4 py-0 group-data-[collapsible=icon]:px-0'>
-        <div className='flex items-center gap-3 group-data-[collapsible=icon]:justify-center'>
-          <div className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm'>
-            <GraduationCap className='size-5' />
-          </div>
-          <p className='text-[13px] leading-tight font-semibold group-data-[collapsible=icon]:hidden'>
-            University Complaint and Issue Tracking Platform
-          </p>
-        </div>
+        <SidebarBrand />
       </SidebarHeader>
 
       <SidebarContent className='pt-2'>
@@ -52,15 +45,15 @@ export function AppSidebar({
       <SidebarFooter className='gap-2.5 border-t bg-linear-to-t from-primary/8 to-transparent p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2'>
         <Hint
           label={
-            <>
-              <span className='block'>{userName}</span>
-              <span className='block'>
+            <div className='flex flex-col gap-1 py-0.5 whitespace-nowrap'>
+              <span className='font-semibold'>{userName}</span>
+              <span>
                 {departmentName ? `Head of ${departmentName}` : roleLabel}
               </span>
-              <span className='block'>{userEmail}</span>
-            </>
+              <span className='opacity-70'>{userEmail}</span>
+            </div>
           }
-          side='top'
+          side='right'
         >
           <div className='flex min-w-0 items-center gap-3'>
             <span className='hidden md:flex'>

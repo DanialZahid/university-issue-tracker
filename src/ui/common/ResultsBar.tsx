@@ -84,7 +84,7 @@ export function ResultsBar({
           </>
         )}
       </p>
-      <div className='flex items-center gap-3'>
+      <div className='flex flex-wrap items-center gap-3'>
         {sort && (!view || view.value !== 'table') && (
           <SortMenu sort={sort.value} dir={sort.dir} options={sortOptions} />
         )}
