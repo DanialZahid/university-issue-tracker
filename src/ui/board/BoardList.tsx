@@ -46,7 +46,7 @@ function BoardCard({ item }: { item: BoardItem }) {
           complaintId={item.id}
           count={item.affectedCount}
           voted={item.voted}
-          own={item.own}
+          ownTicket={item.ownTicket}
         />
       </div>
     </li>

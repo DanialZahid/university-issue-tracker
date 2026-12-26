@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Check, Users } from 'lucide-react';
 import { voteAffected } from '@/actions/board';
@@ -10,10 +11,15 @@ type Props = {
   complaintId: string;
   count: number;
   voted: boolean;
-  own: boolean;
+  ownTicket: string | null;
 };
 
-export function AffectedButton({ complaintId, count, voted, own }: Props) {
+export function AffectedButton({
+  complaintId,
+  count,
+  voted,
+  ownTicket,
+}: Props) {
   const [pending, startTransition] = useTransition();
 
   function vote() {
@@ -32,8 +38,13 @@ export function AffectedButton({ complaintId, count, voted, own }: Props) {
           {count} affected
         </span>
       )}
-      {own ? (
-        <span className='text-xs'>Your report</span>
+      {ownTicket ? (
+        <Link
+          href={`/complaints/${ownTicket}`}
+          className='text-xs font-medium text-primary hover:underline'
+        >
+          Your report
+        </Link>
       ) : (
         <Button
           type='button'

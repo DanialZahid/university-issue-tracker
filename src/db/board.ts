@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/db/client';
 import { dateWhere } from '@/db/manage';
+import { formatTicketNumber } from '@/utils/ticket';
 import type { Prisma } from '@/generated/prisma/client';
 import { BOARD_PAGE_SIZE, type BoardFilters } from '@/schemas/board-filters';
 
@@ -49,9 +50,10 @@ export async function listBoard(filters: BoardFilters, userId: string) {
       skip: (filters.page - 1) * BOARD_PAGE_SIZE,
       take: BOARD_PAGE_SIZE,
       // No submitter, description, or ticket number: the board shows the
-      // issue, not who reported it. The submitter id only decides "own".
+      // issue, not who reported it. The submitter id and ticket only mark the viewer's own complaints.
       select: {
         submittedById: true,
+        ticketNumber: true,
         affectedCount: true,
         affectedVotes: { where: { userId }, select: { id: true }, take: 1 },
         id: true,
@@ -65,11 +67,15 @@ export async function listBoard(filters: BoardFilters, userId: string) {
     }),
   ]);
 
-  const items = rows.map(({ submittedById, affectedVotes, ...item }) => ({
-    ...item,
-    own: submittedById === userId,
-    voted: affectedVotes.length > 0,
-  }));
+  const items = rows.map(
+    ({ submittedById, ticketNumber, affectedVotes, ...item }) => ({
+      ...item,
+      // The ticket number goes out only for the viewer's own complaints.
+      ownTicket:
+        submittedById === userId ? formatTicketNumber(ticketNumber) : null,
+      voted: affectedVotes.length > 0,
+    }),
+  );
   return { total, items };
 }
 

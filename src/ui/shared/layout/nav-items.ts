@@ -24,6 +24,7 @@ export type NavItem = {
 };
 
 export const SETTINGS_GROUP = 'Platform settings';
+export const REPORTING_GROUP = 'Reporting';
 
 export const submitItem: NavItem = {
   label: 'Submit a complaint',
@@ -34,6 +35,8 @@ export const submitItem: NavItem = {
 // Shown as a filled button above the menu instead of a menu item.
 export const primaryAction: Partial<Record<NavVariant, NavItem>> = {
   user: submitItem,
+  manage: submitItem,
+  superuser: submitItem,
 };
 
 const boardItem: NavItem = {
@@ -48,6 +51,8 @@ const notificationsItem: NavItem = {
   icon: Bell,
 };
 
+// Department work first, then what the manager does as a reporter, then
+// (superuser only) the platform settings. Submitting is the filled button.
 function managerItems(extra: NavItem[] = []): NavItem[] {
   return [
     { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
@@ -57,16 +62,16 @@ function managerItems(extra: NavItem[] = []): NavItem[] {
       href: '/manage/forwarded',
       icon: ArrowRightLeft,
     },
-    ...extra,
     {
       label: 'My complaints',
       href: '/complaints',
       icon: ClipboardList,
       exact: true,
+      group: REPORTING_GROUP,
     },
-    boardItem,
-    submitItem,
-    notificationsItem,
+    { ...boardItem, group: REPORTING_GROUP },
+    { ...notificationsItem, group: REPORTING_GROUP },
+    ...extra,
   ];
 }
 
