@@ -7,6 +7,7 @@ import {
   changePriority,
   changeStatus,
   addNote,
+  assignStaff,
   forwardComplaint,
   requestInfo,
   setArchived,
@@ -14,6 +15,7 @@ import {
 } from '@/db/manage';
 import { linkDuplicate, unlinkDuplicate } from '@/db/duplicates';
 import {
+  assignStaffSchema,
   effortUpdateSchema,
   priorityUpdateSchema,
   statusUpdateSchema,
@@ -124,6 +126,28 @@ export async function updateEffort(
     outcome,
     ticketNumber,
     `Effort estimate set to ${formatEffort(effort)}.`,
+  );
+}
+
+export async function updateAssignee(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const user = await requireManager();
+  const parsed = assignStaffSchema.safeParse({
+    ticketNumber: formData.get('ticketNumber'),
+    staffId: formData.get('staffId'),
+    expected: formData.get('expected'),
+  });
+  if (!parsed.success)
+    return { status: 'error', message: 'Choose a staff member.' };
+
+  const { ticketNumber, staffId, expected } = parsed.data;
+  const outcome = await assignStaff(user, ticketNumber, staffId, expected);
+  return finish(
+    outcome,
+    ticketNumber,
+    staffId ? 'Staff member assigned.' : 'Assignment removed.',
   );
 }
 

@@ -316,6 +316,7 @@ export async function getComplaintForManager(
       category: { select: { name: true } },
       location: { select: { name: true } },
       department: { select: { id: true, name: true } },
+      assignedStaff: { select: { id: true, name: true } },
       submittedBy: { select: { name: true, email: true } },
       auditLogs: {
         orderBy: [{ createdAt: 'asc' }, { action: 'asc' }],
@@ -357,6 +358,8 @@ async function findEditable(user: ActingUser, ticketNumber: number) {
       infoRequestedAt: true,
       departmentId: true,
       department: { select: { name: true } },
+      assignedStaffId: true,
+      assignedStaff: { select: { name: true } },
       submittedById: true,
     },
   });
@@ -471,11 +474,75 @@ export async function changeEffort(
   if (c.estimatedEffortMinutes !== expected) return 'conflict';
   if (c.estimatedEffortMinutes === minutes) return 'unchanged';
 
-  const { count } = await prisma.complaint.updateMany({
-    where: { id: c.id, estimatedEffortMinutes: expected },
-    data: { estimatedEffortMinutes: minutes },
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.complaint.updateMany({
+      where: { id: c.id, estimatedEffortMinutes: expected },
+      data: { estimatedEffortMinutes: minutes },
+    });
+    if (count === 0) return 'conflict';
+    await tx.auditLog.create({
+      data: {
+        action: 'EFFORT_CHANGED',
+        fromValue: String(c.estimatedEffortMinutes),
+        toValue: String(minutes),
+        complaintId: c.id,
+        performedById: user.id,
+      },
+    });
+    return 'ok';
   });
-  return count === 0 ? 'conflict' : 'ok';
+}
+
+// A null staffId removes the assignment.
+export async function assignStaff(
+  user: ActingUser,
+  ticketNumber: number,
+  staffId: string | null,
+  expected: string | null,
+): Promise<UpdateOutcome> {
+  const c = await findEditable(user, ticketNumber);
+  if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
+  if (c.assignedStaffId !== expected) return 'conflict';
+  if (c.assignedStaffId === staffId) return 'unchanged';
+
+  const target = staffId
+    ? await prisma.staffMember.findFirst({
+        where: {
+          id: staffId,
+          departmentId: c.departmentId ?? '',
+          isActive: true,
+        },
+        select: { name: true },
+      })
+    : null;
+  if (staffId && !target) return 'invalid';
+
+  return prisma.$transaction(async (tx) => {
+    // The department is checked too, in case it was forwarded just now.
+    const { count } = await tx.complaint.updateMany({
+      where: {
+        id: c.id,
+        assignedStaffId: expected,
+        departmentId: c.departmentId,
+        status: { not: 'RESOLVED' },
+        archivedAt: null,
+      },
+      data: { assignedStaffId: staffId },
+    });
+    if (count === 0) return 'conflict';
+    await tx.auditLog.create({
+      data: {
+        action: 'STAFF_ASSIGNED',
+        fromValue: c.assignedStaff?.name ?? null,
+        toValue: target?.name ?? null,
+        complaintId: c.id,
+        performedById: user.id,
+      },
+    });
+    return 'ok';
+  });
 }
 
 // Where a complaint went, shown only to the person who forwarded it.
@@ -828,12 +895,13 @@ export async function findReusedImages(
 
 // Open work per staff member, most loaded first. Effort is hands-on time, so
 // it adds up across a person's assigned complaints.
-export async function getStaffWorkload(user: ScopeUser) {
+export async function getStaffWorkload(user: ScopeUser, departmentId?: string) {
+  const scope =
+    user.role === UserRole.SUPERUSER
+      ? {}
+      : { departmentId: user.departmentId ?? '' };
   const staff = await prisma.staffMember.findMany({
-    where:
-      user.role === UserRole.SUPERUSER
-        ? {}
-        : { departmentId: user.departmentId ?? '' },
+    where: { AND: [scope, departmentId ? { departmentId } : {}] },
     select: {
       id: true,
       name: true,
@@ -863,4 +931,12 @@ export async function getStaffWorkload(user: ScopeUser) {
       .filter((s) => s.isActive || s.open > 0)
       .sort((a, b) => b.minutes - a.minutes)
   );
+}
+
+// Who can take a complaint of this department, least loaded first.
+export async function getAssignOptions(user: ScopeUser, departmentId: string) {
+  const rows = await getStaffWorkload(user, departmentId);
+  return rows
+    .filter((s) => s.isActive)
+    .sort((a, b) => a.minutes - b.minutes || a.open - b.open);
 }

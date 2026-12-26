@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   findReusedImages,
+  getAssignOptions,
   getComplaintForManager,
   listDepartments,
 } from '@/db/manage';
@@ -31,6 +32,7 @@ import { BackdropTone } from '@/ui/shared/layout/BackdropTone';
 import { complaintTone } from '@/ui/shared/layout/complaint-tone';
 import {
   ArchiveControl,
+  AssignStaff,
   ComplaintActions,
   ComplaintChecks,
   ForwardForm,
@@ -77,13 +79,14 @@ export default async function ManageComplaintPage({
 
   if (!complaint) notFound();
 
-  const [reused, duplicates] = await Promise.all([
+  const [reused, duplicates, staff] = await Promise.all([
     findReusedImages(
       complaint.ticketNumber,
       complaint.attachments.map((a) => a.sha256),
       user,
     ),
     getDuplicateInfo(complaint.ticketNumber, user),
+    getAssignOptions(user, complaint.department?.id ?? ''),
   ]);
 
   const archived = complaint.archivedAt !== null;
@@ -182,6 +185,13 @@ export default async function ManageComplaintPage({
                 priority={complaint.priority}
                 effortMinutes={complaint.estimatedEffortMinutes}
                 archived={archived}
+              />
+              <Separator />
+              <AssignStaff
+                ticketNumber={complaint.ticketNumber}
+                assignee={complaint.assignedStaff}
+                staff={staff}
+                locked={archived || complaint.status === 'RESOLVED'}
               />
               <Separator />
               <ForwardForm

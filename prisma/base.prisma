@@ -38,6 +38,8 @@ enum AuditAction {
   INFO_REQUESTED
   SUBMITTER_UPDATE
   WITHDRAWN
+  STAFF_ASSIGNED
+  EFFORT_CHANGED
 }
 
 enum NotificationType {

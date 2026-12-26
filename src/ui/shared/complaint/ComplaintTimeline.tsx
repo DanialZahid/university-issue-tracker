@@ -7,11 +7,13 @@ import {
   Clock,
   FilePlus2,
   Flag,
+  HardHat,
   Loader,
   MessageCircle,
   MessageSquarePlus,
   Send,
   StickyNote,
+  Timer,
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
@@ -24,6 +26,7 @@ import { cn } from '@/utils/cn';
 import { AFFECTED_RAISE_NOTE } from '@/schemas/affected';
 import { statusLabel } from '@/utils/complaint-labels';
 import { formatDateTime, isoDate } from '@/utils/date';
+import { formatEffort } from '@/utils/effort';
 import { statusTone } from './status-tone';
 
 export type TimelineEvent = {
@@ -67,6 +70,10 @@ function visual(event: TimelineEvent): { icon: LucideIcon; tone: string } {
       };
     case 'INFO_REQUESTED':
       return { icon: CircleHelp, tone: NOTE };
+    case 'STAFF_ASSIGNED':
+      return { icon: HardHat, tone: ROUTED };
+    case 'EFFORT_CHANGED':
+      return { icon: Timer, tone: NEUTRAL };
     case 'SUBMITTER_UPDATE':
       return { icon: MessageSquarePlus, tone: SUBMITTED };
     case 'WITHDRAWN':
@@ -106,6 +113,13 @@ function describe(event: TimelineEvent, asSubmitter: boolean): string {
         : 'Internal note added';
     case 'INFO_REQUESTED':
       return 'More information requested';
+    case 'STAFF_ASSIGNED':
+      if (!event.toValue) return `Unassigned from ${event.fromValue}`;
+      return event.fromValue
+        ? `Reassigned from ${event.fromValue} to ${event.toValue}`
+        : `Assigned to ${event.toValue}`;
+    case 'EFFORT_CHANGED':
+      return `Effort estimate changed from ${formatEffort(Number(event.fromValue))} to ${formatEffort(Number(event.toValue))}`;
     case 'SUBMITTER_UPDATE':
       return asSubmitter ? 'You added an update' : 'Update from the submitter';
     case 'WITHDRAWN':

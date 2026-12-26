@@ -72,3 +72,12 @@ export const requestInfoSchema = z.object({
     .min(1, 'Write what you need to know.')
     .max(500, 'Keep the request under 500 characters.'),
 });
+
+// An empty string means nobody.
+const optionalId = z.string().transform((v) => v || null);
+
+export const assignStaffSchema = z.object({
+  ticketNumber,
+  staffId: optionalId,
+  expected: optionalId,
+});
