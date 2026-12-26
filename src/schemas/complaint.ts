@@ -10,6 +10,9 @@ export const LIMITS = {
   locationDetail: { max: 30 },
 } as const;
 
+// The shortest note worth turning into a drafted description.
+export const DRAFT_NOTE_MIN = 10;
+
 export const complaintSchema = z.object({
   title: z
     .string()

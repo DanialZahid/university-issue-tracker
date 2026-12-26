@@ -42,6 +42,7 @@ import {
 import { Textarea } from '@/ui/common/textarea';
 import { detectPriority } from '@/automation/priority-detection';
 import { PriorityBadge } from './PriorityBadge';
+import { DraftDescription } from './DraftDescription';
 import { SimilarIssues } from './SimilarIssues';
 import { ImagePicker } from './ImagePicker';
 import { IMAGE_LIMITS, type AttachmentInput } from '@/schemas/attachment';
@@ -382,6 +383,20 @@ function FormBody({
             aria-invalid={!!errors['description']}
             aria-describedby={describedBy('description')}
           />
+          {aiEnabled && (
+            <DraftDescription
+              title={title}
+              note={description}
+              category={categoryName}
+              location={[
+                locations.find((l) => l.id === locationId)?.name,
+                roomDetail,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              onUse={setDescription}
+            />
+          )}
         </FormField>
 
         <FormField
