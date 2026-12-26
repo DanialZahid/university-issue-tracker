@@ -7,7 +7,6 @@ import {
   Clock,
   FilePlus2,
   Flag,
-  HardHat,
   Loader,
   MessageCircle,
   MessageSquarePlus,
@@ -15,6 +14,8 @@ import {
   StickyNote,
   Timer,
   Undo2,
+  UserRoundCheck,
+  UserRoundMinus,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -41,8 +42,9 @@ export type TimelineEvent = {
 
 const NEUTRAL = 'bg-slate-100 text-slate-700';
 const SUBMITTED = 'bg-blue-100 text-blue-700';
-const ROUTED = 'bg-sky-100 text-sky-700';
+const ROUTED = 'bg-indigo-100 text-indigo-700';
 const NOTE = 'bg-amber-100 text-amber-800';
+const REPLY = 'bg-cyan-100 text-cyan-800';
 const AUTOMATIC_NOTES = new Set([
   'Set automatically',
   // Stored for AI-set priorities; shown the same as the others.
@@ -62,18 +64,19 @@ function visual(event: TimelineEvent): { icon: LucideIcon; tone: string } {
     case 'ASSIGNED':
       return { icon: event.fromValue ? ArrowRightLeft : Send, tone: ROUTED };
     case 'PRIORITY_CHANGED':
-      return { icon: Flag, tone: 'bg-violet-100 text-violet-800' };
+      return { icon: Flag, tone: 'bg-orange-100 text-orange-800' };
     case 'NOTE_ADDED':
-      return {
-        icon: event.toValue === 'VISIBLE' ? MessageCircle : StickyNote,
-        tone: NOTE,
-      };
+      return event.toValue === 'VISIBLE'
+        ? { icon: MessageCircle, tone: REPLY }
+        : { icon: StickyNote, tone: NOTE };
     case 'INFO_REQUESTED':
       return { icon: CircleHelp, tone: NOTE };
     case 'STAFF_ASSIGNED':
-      return { icon: HardHat, tone: ROUTED };
+      return event.toValue
+        ? { icon: UserRoundCheck, tone: 'bg-teal-100 text-teal-800' }
+        : { icon: UserRoundMinus, tone: 'bg-rose-100 text-rose-700' };
     case 'EFFORT_CHANGED':
-      return { icon: Timer, tone: NEUTRAL };
+      return { icon: Timer, tone: 'bg-fuchsia-100 text-fuchsia-800' };
     case 'SUBMITTER_UPDATE':
       return { icon: MessageSquarePlus, tone: SUBMITTED };
     case 'WITHDRAWN':
