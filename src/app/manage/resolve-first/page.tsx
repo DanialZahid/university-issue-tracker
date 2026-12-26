@@ -1,36 +1,47 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight, ListOrdered } from 'lucide-react';
-import { listDepartments } from '@/db/manage';
+import { getFilterOptions } from '@/db/manage';
 import { getResolveFirst } from '@/db/resolve-first';
 import { UserRole } from '@/generated/prisma/enums';
 import { queueFiltersSchema } from '@/schemas/queue-filters';
 import { EmptyState } from '@/ui/common/EmptyState';
-import { DepartmentSelect } from '@/ui/manage/DepartmentSelect';
+import { Hint } from '@/ui/common/Hint';
+import { QueueFilters } from '@/ui/manage';
 import { PriorityBadge, StatusBadge, statusTone } from '@/ui/shared/complaint';
 import { PageHeader } from '@/ui/shared/layout';
 import { cn } from '@/utils/cn';
+import { formatDateTime } from '@/utils/date';
 import { requireManager } from '@/utils/session';
 import { formatTicketNumber } from '@/utils/ticket';
 
 export const metadata: Metadata = { title: 'Resolve first' };
 
 type Props = {
-  searchParams: Promise<{ department?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function ResolveFirstPage({ searchParams }: Props) {
   const user = await requireManager();
   const isSuperuser = user.role === UserRole.SUPERUSER;
-  const { department: raw } = await searchParams;
-  const { department } = queueFiltersSchema.parse({
-    department: isSuperuser ? raw : undefined,
-  });
+  const raw = await searchParams;
+  const filters = queueFiltersSchema.parse(
+    Object.fromEntries(
+      Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+    ),
+  );
 
-  const [{ items, total, waiting }, departments] = await Promise.all([
-    getResolveFirst(user, department),
-    isSuperuser ? listDepartments() : [],
+  const [{ items, total, waiting }, options] = await Promise.all([
+    getResolveFirst(user, filters),
+    getFilterOptions(user),
   ]);
+  const toOption = (o: { id: string; name: string }) => ({
+    value: o.id,
+    label: o.name,
+  });
+  const filtered = Boolean(
+    filters.category || filters.location || (isSuperuser && filters.department),
+  );
 
   return (
     <>
@@ -40,9 +51,16 @@ export default async function ResolveFirstPage({ searchParams }: Props) {
         description='Open complaints ranked by priority, age, similar reports, and evidence.'
       />
       <div className='space-y-6'>
-        {isSuperuser && (
-          <DepartmentSelect departments={departments} value={department} />
-        )}
+        <QueueFilters
+          categories={options.categories.map(toOption)}
+          locations={options.locations.map(toOption)}
+          departments={isSuperuser ? options.departments.map(toOption) : []}
+          showSearch={false}
+          showStatus={false}
+          showInfo={false}
+          showPriority={false}
+          showDate={false}
+        />
 
         <p className='flex flex-wrap gap-x-2 text-sm text-muted-foreground'>
           <span>
@@ -71,7 +89,11 @@ export default async function ResolveFirstPage({ searchParams }: Props) {
           <EmptyState
             icon={ListOrdered}
             title='Nothing to resolve'
-            description='Open complaints that are ready to act on will show up here.'
+            description={
+              filtered
+                ? 'No open complaints match these filters.'
+                : 'Open complaints that are ready to act on will show up here.'
+            }
           />
         ) : (
           <ol className='space-y-3'>
@@ -111,14 +133,27 @@ export default async function ResolveFirstPage({ searchParams }: Props) {
                       </p>
                       <div className='mt-2 flex flex-wrap items-center gap-2'>
                         <PriorityBadge priority={c.priority} />
-                        {c.reasons.map((reason) => (
-                          <span
-                            key={reason}
-                            className='rounded-full border px-2.5 py-1 text-[13px] leading-none text-muted-foreground'
-                          >
-                            {reason}
-                          </span>
-                        ))}
+                        {c.reasons.map((reason, i) => {
+                          const chip = (
+                            <span
+                              key={reason}
+                              className='rounded-full border px-2.5 py-1 text-[13px] leading-none text-muted-foreground'
+                            >
+                              {reason}
+                            </span>
+                          );
+                          // The first reason is the age.
+                          return i === 0 ? (
+                            <Hint
+                              key={reason}
+                              label={formatDateTime(c.createdAt)}
+                            >
+                              {chip}
+                            </Hint>
+                          ) : (
+                            chip
+                          );
+                        })}
                       </div>
                     </div>
                     <ChevronRight className='size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5' />

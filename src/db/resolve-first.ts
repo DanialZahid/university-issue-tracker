@@ -8,12 +8,14 @@ export const RESOLVE_FIRST_LIMIT = 20;
 
 export async function getResolveFirst(
   user: { role: UserRole; departmentId: string | null },
-  departmentId?: string,
+  filters: { department?: string; category?: string; location?: string } = {},
 ) {
   const rows = await prisma.complaint.findMany({
     where: {
       AND: [
-        managerScope(user, departmentId),
+        managerScope(user, filters.department),
+        filters.category ? { categoryId: filters.category } : {},
+        filters.location ? { locationId: filters.location } : {},
         { archivedAt: null, status: { in: ['PENDING', 'IN_PROGRESS'] } },
       ],
     },

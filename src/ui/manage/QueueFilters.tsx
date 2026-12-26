@@ -31,6 +31,9 @@ type Props = {
   // Pages without these (the campus issue board) leave them out.
   showInfo?: boolean;
   showPriority?: boolean;
+  showSearch?: boolean;
+  showStatus?: boolean;
+  showDate?: boolean;
   searchPlaceholder?: string;
   searchLabel?: string;
 };
@@ -115,6 +118,9 @@ export function QueueFilters({
   compact = false,
   showInfo = true,
   showPriority = true,
+  showSearch = true,
+  showStatus = true,
+  showDate = true,
   searchPlaceholder = 'Search title, text, or ticket',
   searchLabel = 'Search complaints',
 }: Props) {
@@ -261,43 +267,47 @@ export function QueueFilters({
       className={cn('space-y-3 transition-opacity', pending && 'opacity-60')}
     >
       <div className='flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center'>
-        <form
-          role='search'
-          className='relative w-full sm:w-72'
-          onSubmit={(e) => {
-            e.preventDefault();
-            setParams({ q: text.trim() });
-          }}
-        >
-          <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
-          <Input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchLabel}
-            className='bg-card pr-9 pl-9'
-          />
-          {text && (
-            <button
-              type='button'
-              aria-label='Clear search'
-              onClick={() => {
-                setText('');
-                setParams({ q: null });
-              }}
-              className='absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
-            >
-              <X className='size-3.5' />
-            </button>
-          )}
-        </form>
+        {showSearch && (
+          <form
+            role='search'
+            className='relative w-full sm:w-72'
+            onSubmit={(e) => {
+              e.preventDefault();
+              setParams({ q: text.trim() });
+            }}
+          >
+            <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
+            <Input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchLabel}
+              className='bg-card pr-9 pl-9'
+            />
+            {text && (
+              <button
+                type='button'
+                aria-label='Clear search'
+                onClick={() => {
+                  setText('');
+                  setParams({ q: null });
+                }}
+                className='absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
+              >
+                <X className='size-3.5' />
+              </button>
+            )}
+          </form>
+        )}
 
-        <FilterSelect
-          label='Status'
-          value={status ?? defaultStatus}
-          options={statusOptions}
-          onChange={(v) => setParams({ status: v })}
-        />
+        {showStatus && (
+          <FilterSelect
+            label='Status'
+            value={status ?? defaultStatus}
+            options={statusOptions}
+            onChange={(v) => setParams({ status: v })}
+          />
+        )}
         {showInfo && (
           <FilterSelect
             label='Info requests'
@@ -350,11 +360,13 @@ export function QueueFilters({
                 onChange={(v) => setParams({ department: v })}
               />
             )}
-            <DateRangePicker
-              from={from ?? undefined}
-              to={to ?? undefined}
-              onChange={(f, t) => setParams({ from: f, to: t })}
-            />
+            {showDate && (
+              <DateRangePicker
+                from={from ?? undefined}
+                to={to ?? undefined}
+                onChange={(f, t) => setParams({ from: f, to: t })}
+              />
+            )}
           </>
         )}
       </div>
