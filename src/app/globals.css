@@ -450,6 +450,16 @@
 
 /* Printed reports: page content only, with bar colors kept. */
 @media print {
+  @page {
+    margin: 12mm;
+  }
+  :root {
+    --background: #fff;
+  }
+  /* Everything is sized in rem, so this fits more on each page. */
+  html {
+    font-size: 13px;
+  }
   [data-slot='sidebar'],
   [data-slot='sidebar-gap'],
   [data-slot='sidebar-container'],

@@ -193,8 +193,8 @@ export default async function InsightsPage({ searchParams }: Props) {
           </div>
         </section>
 
-        <TrendChart points={trend} title={period} />
-        <div className='grid gap-6 lg:grid-cols-2'>
+        <TrendChart points={trend} title='Daily trend' />
+        <div className='grid gap-6 lg:grid-cols-2 print:grid-cols-2'>
           <BreakdownBars
             title='Open by category'
             icon={Tag}

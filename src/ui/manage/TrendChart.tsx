@@ -109,7 +109,7 @@ export function TrendChart({ points, title }: Props) {
             height={HEIGHT}
             viewBox={`0 0 ${width} ${HEIGHT}`}
             role='img'
-            aria-label={`Complaints per day, ${title}: ${totals.submitted} submitted, ${totals.resolved} resolved. A table view follows.`}
+            aria-label={`Complaints per day: ${totals.submitted} submitted, ${totals.resolved} resolved. A table view follows.`}
             className='block max-w-full overflow-visible print:h-auto'
           >
             {(max % 2 === 0 ? [0, 0.5, 1] : [0, 1]).map((t) => (
