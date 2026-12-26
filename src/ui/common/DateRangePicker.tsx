@@ -6,7 +6,6 @@ import type { DateRange } from 'react-day-picker';
 import { Button } from '@/ui/common/button';
 import { Calendar } from '@/ui/common/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/common/popover';
-import { cn } from '@/utils/cn';
 import { formatDate, fromYmd, toYmd } from '@/utils/date';
 
 type Props = {
@@ -62,10 +61,7 @@ export function DateRangePicker({ from, to, onChange }: Props) {
         <Button
           variant='outline'
           aria-label='Date range'
-          className={cn(
-            'w-full justify-start bg-card font-normal sm:w-auto',
-            !selected && 'text-muted-foreground',
-          )}
+          className='w-full justify-start bg-card font-normal sm:w-auto'
         >
           <CalendarDays />
           {from && to ? formatRange(from, to) : 'Any date'}
