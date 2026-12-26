@@ -246,7 +246,8 @@ export async function getUserStatusCounts(userId: string) {
 }
 
 // Open complaints in the same category and location from the last 30 days:
-// the candidates for "similar issues" while a new complaint is typed.
+// the candidates for "similar issues" while a new complaint is typed. Reports
+// with no specific place are included, since they can be about any location.
 export async function listSimilarCandidates(
   categoryId: string,
   locationId: string,
@@ -255,7 +256,7 @@ export async function listSimilarCandidates(
   return prisma.complaint.findMany({
     where: {
       categoryId,
-      locationId,
+      OR: [{ locationId }, { location: { name: NO_PLACE } }],
       archivedAt: null,
       status: { in: ['PENDING', 'IN_PROGRESS'] },
       createdAt: { gte: since },
