@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EFFORT_OPTIONS } from '@/schemas/admin';
 
 const ticketNumber = z.coerce.number().int().positive();
 const status = z.enum(['PENDING', 'IN_PROGRESS', 'RESOLVED']);
@@ -15,6 +16,15 @@ export const priorityUpdateSchema = z.object({
   ticketNumber,
   priority,
   expected: priority,
+});
+
+export const effortUpdateSchema = z.object({
+  ticketNumber,
+  effort: z.coerce
+    .number()
+    .int()
+    .refine((v) => EFFORT_OPTIONS.includes(v), 'Choose an effort estimate.'),
+  expected: z.coerce.number().int().positive(),
 });
 
 export const forwardSchema = z.object({

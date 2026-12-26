@@ -305,6 +305,7 @@ export async function getComplaintForManager(
       aiSummary: true,
       status: true,
       priority: true,
+      estimatedEffortMinutes: true,
       locationDetail: true,
       createdAt: true,
       resolvedAt: true,
@@ -351,6 +352,7 @@ async function findEditable(user: ActingUser, ticketNumber: number) {
       title: true,
       status: true,
       priority: true,
+      estimatedEffortMinutes: true,
       archivedAt: true,
       infoRequestedAt: true,
       departmentId: true,
@@ -454,6 +456,26 @@ export async function changePriority(
     );
   }
   return outcome;
+}
+
+// Heads correct the category's default estimate for this one complaint.
+export async function changeEffort(
+  user: ActingUser,
+  ticketNumber: number,
+  minutes: number,
+  expected: number,
+): Promise<UpdateOutcome> {
+  const c = await findEditable(user, ticketNumber);
+  if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
+  if (c.estimatedEffortMinutes !== expected) return 'conflict';
+  if (c.estimatedEffortMinutes === minutes) return 'unchanged';
+
+  const { count } = await prisma.complaint.updateMany({
+    where: { id: c.id, estimatedEffortMinutes: expected },
+    data: { estimatedEffortMinutes: minutes },
+  });
+  return count === 0 ? 'conflict' : 'ok';
 }
 
 // Where a complaint went, shown only to the person who forwarded it.

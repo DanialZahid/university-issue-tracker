@@ -176,6 +176,7 @@ export default async function ManageComplaintPage({
                 ticketNumber={complaint.ticketNumber}
                 status={complaint.status}
                 priority={complaint.priority}
+                effortMinutes={complaint.estimatedEffortMinutes}
                 archived={archived}
               />
               <Separator />

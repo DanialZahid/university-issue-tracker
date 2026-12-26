@@ -10,6 +10,7 @@ import {
 import { CircleAlert, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  updateEffort,
   updatePriority,
   updateStatus,
   type ManageActionState,
@@ -26,6 +27,8 @@ import {
 } from '@/ui/common/select';
 import { PriorityBadge, StatusBadge } from '@/ui/shared/complaint';
 import { celebrate } from '@/ui/motion';
+import { EFFORT_OPTIONS } from '@/schemas/admin';
+import { formatEffort } from '@/utils/effort';
 import { submitWithoutReset } from './form-submit';
 
 type Action = (
@@ -121,6 +124,7 @@ type Props = {
   ticketNumber: number;
   status: ComplaintStatus;
   priority: Priority;
+  effortMinutes: number;
   archived: boolean;
 };
 
@@ -128,8 +132,13 @@ export function ComplaintActions({
   ticketNumber,
   status,
   priority,
+  effortMinutes,
   archived,
 }: Props) {
+  // A stored value that is not a standard step still has to show.
+  const effortSteps = EFFORT_OPTIONS.includes(effortMinutes)
+    ? EFFORT_OPTIONS
+    : [...EFFORT_OPTIONS, effortMinutes].sort((a, b) => a - b);
   return (
     <div className='space-y-5'>
       {archived && (
@@ -162,6 +171,18 @@ export function ComplaintActions({
         options={PRIORITIES.map((p) => ({
           value: p,
           content: <PriorityBadge priority={p} />,
+        }))}
+      />
+      <UpdateForm
+        label='Effort estimate'
+        name='effort'
+        action={updateEffort}
+        ticketNumber={ticketNumber}
+        value={String(effortMinutes)}
+        disabled={archived}
+        options={effortSteps.map((minutes) => ({
+          value: String(minutes),
+          content: formatEffort(minutes),
         }))}
       />
     </div>

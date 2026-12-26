@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { priorityLabels } from '@/automation/priority-detection';
 import {
+  changeEffort,
   changePriority,
   changeStatus,
   addNote,
@@ -12,6 +13,7 @@ import {
   type UpdateOutcome,
 } from '@/db/manage';
 import {
+  effortUpdateSchema,
   priorityUpdateSchema,
   statusUpdateSchema,
   archiveSchema,
@@ -20,6 +22,7 @@ import {
   requestInfoSchema,
 } from '@/schemas/manage-actions';
 import { statusLabels } from '@/utils/complaint-labels';
+import { formatEffort } from '@/utils/effort';
 import { requireManager } from '@/utils/session';
 import { formatTicketNumber } from '@/utils/ticket';
 import { redirect } from 'next/navigation';
@@ -97,6 +100,27 @@ export async function updatePriority(
     outcome,
     ticketNumber,
     `Priority set to ${priorityLabels[priority]}.`,
+  );
+}
+
+export async function updateEffort(
+  _prev: ManageActionState,
+  formData: FormData,
+): Promise<ManageActionState> {
+  const user = await requireManager();
+  const parsed = effortUpdateSchema.safeParse({
+    ticketNumber: formData.get('ticketNumber'),
+    effort: formData.get('effort'),
+    expected: formData.get('expected'),
+  });
+  if (!parsed.success) return { status: 'error', message: 'Invalid request.' };
+
+  const { ticketNumber, effort, expected } = parsed.data;
+  const outcome = await changeEffort(user, ticketNumber, effort, expected);
+  return finish(
+    outcome,
+    ticketNumber,
+    `Effort estimate set to ${formatEffort(effort)}.`,
   );
 }
 
