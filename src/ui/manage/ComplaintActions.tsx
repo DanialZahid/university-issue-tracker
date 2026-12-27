@@ -67,6 +67,7 @@ function UpdateForm({
   options,
   disabled,
   onSaved,
+  hint,
 }: {
   label: string;
   name: string;
@@ -76,6 +77,7 @@ function UpdateForm({
   options: { value: string; content: ReactNode }[];
   disabled: boolean;
   onSaved?: (value: string) => void;
+  hint?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, idle);
   const [selected, setSelected] = useState(value);
@@ -115,6 +117,9 @@ function UpdateForm({
           {pending ? 'Saving...' : 'Save'}
         </Button>
       </div>
+      {hint && (
+        <p className='text-xs leading-relaxed text-muted-foreground'>{hint}</p>
+      )}
       <ActionMessage state={state} />
     </form>
   );
@@ -179,7 +184,12 @@ export function ComplaintActions({
         action={updateEffort}
         ticketNumber={ticketNumber}
         value={String(effortMinutes)}
-        disabled={archived}
+        disabled={archived || status === 'RESOLVED'}
+        hint={
+          status === 'RESOLVED'
+            ? 'Reopen this complaint to change the estimate.'
+            : 'Hands-on time, used for staff workload.'
+        }
         options={effortSteps.map((minutes) => ({
           value: String(minutes),
           content: formatEffort(minutes),

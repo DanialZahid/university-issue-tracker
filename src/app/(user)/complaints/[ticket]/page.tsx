@@ -93,7 +93,10 @@ export default async function ComplaintDetailPage({
       />
       <div className='space-y-6'>
         {submitted === '1' ? (
-          <SubmittedBanner department={complaint.department?.name} />
+          <SubmittedBanner
+            department={complaint.department?.name}
+            userId={user.id}
+          />
         ) : (
           <Button asChild variant='ghost' size='sm' className='-ml-2'>
             <Link href='/complaints'>

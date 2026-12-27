@@ -25,15 +25,22 @@ type Props = {
   ticketNumber: number;
   suggestions: ReplySuggestion[];
   savedReplies: SavedReplyItem[];
+  archived: boolean;
 };
 
-export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
+export function NoteForm({
+  ticketNumber,
+  suggestions,
+  savedReplies,
+  archived,
+}: Props) {
   const [state, formAction, pending] = useActionState(addComplaintNote, idle);
   const [text, setText] = useState('');
   const [visible, setVisible] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [handled, setHandled] = useState(state);
+  const locked = archived || pending;
   if (state !== handled) {
     setHandled(state);
     if (state.status === 'success') setText('');
@@ -57,7 +64,7 @@ export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
           maxLength={MAX}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          disabled={pending}
+          disabled={locked}
           placeholder={
             visible
               ? 'The submitter will see this.'
@@ -71,7 +78,7 @@ export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
                 type='button'
                 variant='outline'
                 size='sm'
-                disabled={pending}
+                disabled={locked}
                 onClick={() => setPickerOpen(true)}
               >
                 <MessageSquareText />
@@ -81,7 +88,7 @@ export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
                 type='button'
                 variant='outline'
                 size='sm'
-                disabled={pending || !text.trim()}
+                disabled={locked || !text.trim()}
                 onClick={() => setSaveOpen(true)}
               >
                 <BookmarkPlus />
@@ -98,7 +105,7 @@ export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
           <Switch
             checked={visible}
             onCheckedChange={setVisible}
-            disabled={pending}
+            disabled={locked}
           />
           Visible to submitter
         </label>
@@ -106,11 +113,16 @@ export function NoteForm({ ticketNumber, suggestions, savedReplies }: Props) {
           type='submit'
           variant='outline'
           className='w-full'
-          disabled={pending || !text.trim()}
+          disabled={locked || !text.trim()}
         >
           {visible ? <MessageCircle /> : <StickyNote />}
           {pending ? 'Sending...' : visible ? 'Send reply' : 'Add note'}
         </Button>
+        {archived && (
+          <p className='text-xs leading-relaxed text-muted-foreground'>
+            Restore this complaint to add a note or reply.
+          </p>
+        )}
         <ActionMessage state={state} />
       </form>
       {/* Outside the form: React forwards submit events from portals to it. */}

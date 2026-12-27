@@ -23,7 +23,8 @@ type Props = {
   ticketNumber: number;
   currentDepartmentId: string;
   departments: { id: string; name: string }[];
-  disabled: boolean;
+  archived: boolean;
+  resolved: boolean;
   back?: string;
 };
 
@@ -31,7 +32,8 @@ export function ForwardForm({
   ticketNumber,
   currentDepartmentId,
   departments,
-  disabled,
+  archived,
+  resolved,
   back,
 }: Props) {
   const [state, formAction, pending] = useActionState(
@@ -46,7 +48,7 @@ export function ForwardForm({
   }
 
   const options = departments.filter((d) => d.id !== currentDepartmentId);
-  const locked = disabled || pending;
+  const locked = archived || resolved || pending;
 
   return (
     <form onSubmit={submitWithoutReset(formAction)} className='space-y-3'>
@@ -95,6 +97,13 @@ export function ForwardForm({
         <ArrowRightLeft />
         {pending ? 'Forwarding...' : 'Forward'}
       </Button>
+      <p className='text-xs leading-relaxed text-muted-foreground'>
+        {archived
+          ? 'Restore this complaint to forward it.'
+          : resolved
+            ? 'Reopen this complaint to forward it.'
+            : 'The new department takes over, and any staff assignment is removed.'}
+      </p>
       <ActionMessage state={state} />
     </form>
   );

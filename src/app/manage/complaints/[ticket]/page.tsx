@@ -198,7 +198,8 @@ export default async function ManageComplaintPage({
                 ticketNumber={complaint.ticketNumber}
                 currentDepartmentId={complaint.department?.id ?? ''}
                 departments={departments}
-                disabled={archived}
+                archived={archived}
+                resolved={complaint.status === 'RESOLVED'}
                 back={back}
               />
               <Separator />
@@ -218,6 +219,7 @@ export default async function ManageComplaintPage({
                   location: complaint.location?.name ?? null,
                 })}
                 savedReplies={savedReplies}
+                archived={archived}
               />
               <Separator />
               <ArchiveControl

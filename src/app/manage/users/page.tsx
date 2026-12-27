@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { UserRole } from '@/generated/prisma/enums';
 import { SearchX, Users } from 'lucide-react';
 import {
@@ -86,6 +86,14 @@ export default async function UsersPage({ searchParams }: Props) {
   const { users, total, counts } = await getUsersPage({ q, role, page });
   const totalPages = Math.max(1, Math.ceil(total / USERS_PAGE_SIZE));
   const query = { role, q: q || undefined };
+  if (page > totalPages) {
+    redirect(
+      withQuery('/manage/users', {
+        ...query,
+        page: totalPages > 1 ? totalPages : undefined,
+      }),
+    );
+  }
 
   return (
     <>

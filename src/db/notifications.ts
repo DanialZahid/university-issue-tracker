@@ -21,22 +21,23 @@ export async function notify(entries: NewNotification[]) {
   }
 }
 
+// Used after the real action is saved, so a failed lookup must not throw.
+async function userIds(where: { role: UserRole; departmentId?: string }) {
+  try {
+    const rows = await prisma.user.findMany({ where, select: { id: true } });
+    return rows.map((r) => r.id);
+  } catch (err) {
+    console.error('Failed to look up who to notify', err);
+    return [];
+  }
+}
+
 export function departmentHeadIds(departmentId: string) {
-  return prisma.user
-    .findMany({
-      where: { role: UserRole.DEPARTMENT_HEAD, departmentId },
-      select: { id: true },
-    })
-    .then((rows) => rows.map((r) => r.id));
+  return userIds({ role: UserRole.DEPARTMENT_HEAD, departmentId });
 }
 
 export function superuserIds() {
-  return prisma.user
-    .findMany({
-      where: { role: UserRole.SUPERUSER },
-      select: { id: true },
-    })
-    .then((rows) => rows.map((r) => r.id));
+  return userIds({ role: UserRole.SUPERUSER });
 }
 
 const NOTIFICATION_SELECT = {

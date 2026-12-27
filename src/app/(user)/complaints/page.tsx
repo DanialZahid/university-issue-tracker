@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ClipboardList, FilePlus2, SearchX } from 'lucide-react';
 import { getUserStatusCounts } from '@/db/complaint';
-import { attachReplyCounts, getFilterOptions, listQueue } from '@/db/manage';
+import { attachReplyCounts, getOwnFilterOptions, listQueue } from '@/db/manage';
 import {
   DEFAULT_PAGE_SIZE,
   MINE_SIZE_COOKIE,
@@ -55,7 +55,7 @@ export default async function MyComplaintsPage({ searchParams }: Props) {
   const [queue, counts, options] = await Promise.all([
     listQueue({ submittedById: user.id }, filters, { newestFirst: true }),
     getUserStatusCounts(user.id),
-    getFilterOptions(user),
+    getOwnFilterOptions(),
   ]);
   const items = await attachReplyCounts(queue.items, user.id);
 

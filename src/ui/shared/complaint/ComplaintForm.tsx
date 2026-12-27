@@ -131,7 +131,7 @@ function FormBody({
     restored?.attachments ?? [],
   );
 
-  // Saved while typing, cleared on submit, and saved again if it fails.
+  // Saved while typing and on submit, cleared once the complaint is in.
   const [restoredAt, setRestoredAt] = useState(restored?.savedAt ?? null);
   const [initialImages, setInitialImages] = useState(
     restored?.attachments ?? [],
@@ -298,7 +298,8 @@ function FormBody({
           e.preventDefault();
           const formData = new FormData(e.currentTarget);
           submitting.current = true;
-          clearDraft(uploaderId);
+          // Kept until the success page loads, in case the send fails.
+          saveDraft(uploaderId, draft);
           startTransition(() => formAction(formData));
         }}
         noValidate

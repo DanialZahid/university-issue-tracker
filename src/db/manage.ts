@@ -292,6 +292,17 @@ export async function getFilterOptions(user: ScopeUser) {
   return { categories, departments, locations };
 }
 
+// My complaints: a person's own reports can be in any department's category.
+export async function getOwnFilterOptions() {
+  const select = { id: true, name: true };
+  const orderBy = { name: 'asc' } as const;
+  const [categories, locations] = await Promise.all([
+    prisma.category.findMany({ select, orderBy }),
+    prisma.location.findMany({ select, orderBy }),
+  ]);
+  return { categories, locations };
+}
+
 export async function getComplaintForManager(
   ticketNumber: number,
   user: ScopeUser,
@@ -471,12 +482,18 @@ export async function changeEffort(
   const c = await findEditable(user, ticketNumber);
   if (!c) return 'not-found';
   if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
   if (c.estimatedEffortMinutes !== expected) return 'conflict';
   if (c.estimatedEffortMinutes === minutes) return 'unchanged';
 
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.complaint.updateMany({
-      where: { id: c.id, estimatedEffortMinutes: expected },
+      where: {
+        id: c.id,
+        estimatedEffortMinutes: expected,
+        status: { not: 'RESOLVED' },
+        archivedAt: null,
+      },
       data: { estimatedEffortMinutes: minutes },
     });
     if (count === 0) return 'conflict';
@@ -579,6 +596,7 @@ export async function forwardComplaint(
   const c = await findEditable(user, ticketNumber);
   if (!c) return 'not-found';
   if (c.archivedAt) return 'archived';
+  if (c.status === 'RESOLVED') return 'resolved';
   if (c.departmentId !== expected) return 'conflict';
   if (c.departmentId === departmentId) return 'unchanged';
 
@@ -590,7 +608,12 @@ export async function forwardComplaint(
 
   const outcome = await prisma.$transaction(async (tx) => {
     const { count } = await tx.complaint.updateMany({
-      where: { id: c.id, departmentId: expected },
+      where: {
+        id: c.id,
+        departmentId: expected,
+        status: { not: 'RESOLVED' },
+        archivedAt: null,
+      },
       // Staff belong to a department, so the old assignment no longer applies.
       data: { departmentId, assignedAt: new Date(), assignedStaffId: null },
     });
@@ -651,6 +674,7 @@ export async function addNote(
 ): Promise<UpdateOutcome> {
   const c = await findEditable(user, ticketNumber);
   if (!c) return 'not-found';
+  if (c.archivedAt) return 'archived';
   await prisma.auditLog.create({
     data: {
       action: 'NOTE_ADDED',
@@ -776,7 +800,7 @@ export async function getDailyTrend(
       select: { createdAt: true },
     }),
     prisma.complaint.findMany({
-      where: { AND: [scope, { resolvedAt: range }] },
+      where: { AND: [scope, { resolvedAt: range, withdrawnAt: null }] },
       select: { resolvedAt: true },
     }),
   ]);

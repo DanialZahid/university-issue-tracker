@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { CheckCircle2, ClipboardList, FilePlus2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '@/ui/common/button';
+import { clearDraft } from '@/utils/complaint-draft';
 
-type Props = { department?: string };
+type Props = { department?: string; userId: string };
 
-export function SubmittedBanner({ department }: Props) {
+export function SubmittedBanner({ department, userId }: Props) {
+  useEffect(() => clearDraft(userId), [userId]);
+
   // Drop ?submitted=1 from the address so Back or a refresh shows the normal page.
   useEffect(() => {
     window.history.replaceState(null, '', window.location.pathname);

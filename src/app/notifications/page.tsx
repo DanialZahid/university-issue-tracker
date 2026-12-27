@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Archive, Bell, Inbox } from 'lucide-react';
 import { listNotifications, NOTIFICATIONS_PAGE_SIZE } from '@/db/notifications';
 import { EmptyState } from '@/ui/common/EmptyState';
@@ -26,6 +27,14 @@ export default async function NotificationsPage({ searchParams }: Props) {
   const { total, inboxCount, archivedCount, unreadCount, items } =
     await listNotifications(user.id, tab, page);
   const totalPages = Math.max(1, Math.ceil(total / NOTIFICATIONS_PAGE_SIZE));
+  if (page > totalPages) {
+    redirect(
+      withQuery('/notifications', {
+        tab: tab === 'archived' ? 'archived' : undefined,
+        page: totalPages > 1 ? totalPages : undefined,
+      }),
+    );
+  }
 
   return (
     <>

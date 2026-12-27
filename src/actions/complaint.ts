@@ -10,6 +10,17 @@ import { attachmentsSchema, uploadFolder } from '@/schemas/attachment';
 
 const BLOB_HOST = '.public.blob.vercel-storage.com';
 
+// Only this app's own store is accepted. The id is in BLOB_STORE_ID or in the
+// read-write token; without either, any Blob store passes.
+function isOwnBlobHost(hostname: string) {
+  const ids = [
+    process.env['BLOB_STORE_ID']?.replace(/^store_/, ''),
+    process.env['BLOB_READ_WRITE_TOKEN']?.split('_')[3],
+  ].filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return hostname.endsWith(BLOB_HOST);
+  return ids.some((id) => hostname === `${id.toLowerCase()}${BLOB_HOST}`);
+}
+
 export type SubmitComplaintState =
   | { status: 'idle' }
   | { status: 'error'; message?: string; fieldErrors?: Record<string, string> };
@@ -52,7 +63,7 @@ export async function submitComplaint(
       const url = new URL(a.url);
       return (
         url.protocol === 'https:' &&
-        url.hostname.endsWith(BLOB_HOST) &&
+        isOwnBlobHost(url.hostname) &&
         a.pathname.startsWith(uploadFolder(user.id)) &&
         url.pathname === `/${a.pathname}`
       );
