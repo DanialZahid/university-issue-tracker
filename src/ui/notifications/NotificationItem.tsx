@@ -29,6 +29,7 @@ import { Hint } from '@/ui/common/Hint';
 import { cn } from '@/utils/cn';
 import { formatDateTime, formatRecent } from '@/utils/date';
 import { formatTicketNumber } from '@/utils/ticket';
+import { announceNotificationsChanged } from './changed-event';
 
 const idle: NotificationActionState = { status: 'idle' };
 
@@ -52,6 +53,7 @@ function ArchiveButton({ id }: { id: string }) {
   );
   useEffect(() => {
     if (state.status === 'error') toast.error(state.message);
+    if (state.status === 'success') announceNotificationsChanged();
   }, [state]);
 
   return (
@@ -126,7 +128,11 @@ export function NotificationItem({
         <Link
           href={href}
           onClick={() => {
-            if (unread) startTransition(() => markNotificationRead(item.id));
+            if (!unread) return;
+            startTransition(async () => {
+              await markNotificationRead(item.id);
+              announceNotificationsChanged();
+            });
           }}
           className='flex min-w-0 flex-1 items-start gap-3'
         >

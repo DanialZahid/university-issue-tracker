@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, Send } from 'lucide-react';
 import { sendComplaintUpdate } from '@/actions/submitter';
 import { Button } from '@/ui/common/button';
 import { FormField } from '@/ui/common/FormField';
@@ -55,6 +55,7 @@ export function SubmitterUpdateDialog({ ticketNumber, answering }: Props) {
       }
       action={sendComplaintUpdate}
       submitLabel='Send'
+      submitIcon={Send}
     >
       <input type='hidden' name='ticketNumber' value={ticketNumber} />
       <UpdateField answering={answering} />

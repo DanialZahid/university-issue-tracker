@@ -51,6 +51,7 @@ export function DuplicateCheck({ ticketNumber, info, locked }: Props) {
             description={`${formatTicketNumber(ticketNumber)} will be treated as a separate complaint again.`}
             action={removeDuplicate}
             submitLabel='Remove link'
+            submitIcon={Unlink}
           >
             <input type='hidden' name='ticketNumber' value={ticketNumber} />
           </AdminDialog>
@@ -93,6 +94,7 @@ export function DuplicateCheck({ ticketNumber, info, locked }: Props) {
                 description={`Link ${formatTicketNumber(ticketNumber)} to ${ticket} as the original. Status stays the same and the submitter is not notified.`}
                 action={markDuplicate}
                 submitLabel='Link complaints'
+                submitIcon={Link2}
               >
                 <input type='hidden' name='ticketNumber' value={ticketNumber} />
                 <input type='hidden' name='original' value={ticket} />

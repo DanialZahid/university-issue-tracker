@@ -10,6 +10,7 @@ import {
   markNotificationRead,
 } from '@/actions/notifications';
 import type { NotificationRow } from '@/db/notifications';
+import { NOTIFICATIONS_CHANGED } from '@/ui/notifications/changed-event';
 import { Badge } from '@/ui/common/badge';
 import { Button } from '@/ui/common/button';
 import { Hint } from '@/ui/common/Hint';
@@ -73,15 +74,26 @@ export function NotificationBell() {
     });
   }, []);
 
-  // On mount, every 60s, and whenever the route changes (a page the bell
-  // triggers from, such as opening a complaint, may have just read one).
+  // On mount, every 60s while the tab is visible, and whenever the route changes
+  // (opening a complaint may have just read one). A hidden tab does not poll, so
+  // the database can sleep.
   useEffect(() => {
     load();
-    const id = setInterval(load, POLL_MS);
-    return () => clearInterval(id);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    const id = setInterval(refresh, POLL_MS);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener(NOTIFICATIONS_CHANGED, load);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener(NOTIFICATIONS_CHANGED, load);
+    };
   }, [load, pathname]);
 
   const handleOpen = (id: string) => {
+    setOpen(false);
     setItems((prev) =>
       prev.map((i) =>
         i.id === id ? { ...i, readAt: i.readAt ?? new Date() } : i,

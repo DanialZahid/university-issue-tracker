@@ -61,7 +61,10 @@ function Choice({
 
 export function AssignStaff({ ticketNumber, assignee, staff, locked }: Props) {
   const suggestedId = staff[0]?.id;
-  const selectedId = assignee?.id ?? suggestedId;
+  // An assignee who is now inactive is not listed, so fall back to the suggestion.
+  const selectedId = staff.some((s) => s.id === assignee?.id)
+    ? assignee?.id
+    : suggestedId;
   const nobody = !assignee && staff.length === 0;
 
   return (

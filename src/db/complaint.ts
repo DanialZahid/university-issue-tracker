@@ -137,6 +137,22 @@ export async function createComplaint(
 
   const ticket = formatTicketNumber(complaint.ticketNumber);
   const headIds = await departmentHeadIds(category.departmentId);
+  // A critical complaint sends one alert to heads and superusers instead of the
+  // usual new-complaint notice.
+  const staffNotices =
+    priority === 'CRITICAL'
+      ? [...new Set([...headIds, ...(await superuserIds())])].map((userId) => ({
+          userId,
+          type: 'CRITICAL_ALERT' as const,
+          message: `Critical complaint ${ticket} submitted: ${input.title}.`,
+          complaintId: complaint.id,
+        }))
+      : headIds.map((userId) => ({
+          userId,
+          type: 'DEPARTMENT_NEW_COMPLAINT' as const,
+          message: `New complaint ${ticket} in your department: ${input.title}.`,
+          complaintId: complaint.id,
+        }));
   await notify([
     {
       userId: submittedById,
@@ -144,20 +160,7 @@ export async function createComplaint(
       message: `Your complaint ${ticket} was received.`,
       complaintId: complaint.id,
     },
-    ...headIds.map((userId) => ({
-      userId,
-      type: 'DEPARTMENT_NEW_COMPLAINT' as const,
-      message: `New complaint ${ticket} in your department: ${input.title}.`,
-      complaintId: complaint.id,
-    })),
-    ...(priority === 'CRITICAL'
-      ? (await superuserIds()).map((userId) => ({
-          userId,
-          type: 'CRITICAL_ALERT' as const,
-          message: `Critical complaint ${ticket} submitted: ${input.title}.`,
-          complaintId: complaint.id,
-        }))
-      : []),
+    ...staffNotices,
   ]);
 
   return complaint.ticketNumber;

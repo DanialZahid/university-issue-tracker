@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp, Send } from 'lucide-react';
 import { requestMoreInfo } from '@/actions/manage';
 import { Button } from '@/ui/common/button';
 import { FormField } from '@/ui/common/FormField';
@@ -80,6 +80,7 @@ export function RequestInfoDialog({
             description='Ask the submitter a question. They are notified and the complaint shows that you are waiting for an answer.'
             action={requestMoreInfo}
             submitLabel='Send request'
+            submitIcon={Send}
           >
             <input type='hidden' name='ticketNumber' value={ticketNumber} />
             <MessageField />

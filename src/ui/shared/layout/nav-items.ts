@@ -20,6 +20,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   exact?: boolean;
+  // Other paths that also highlight this item, such as detail pages.
+  activeOn?: RegExp;
   // Items with a group are listed under that heading, after the main menu.
   group?: string;
 };
@@ -56,7 +58,13 @@ const notificationsItem: NavItem = {
 // (superuser only) the platform settings. Submitting is the filled button.
 function managerItems(extra: NavItem[] = []): NavItem[] {
   return [
-    { label: 'Dashboard', href: '/manage', icon: LayoutDashboard, exact: true },
+    {
+      label: 'Dashboard',
+      href: '/manage',
+      icon: LayoutDashboard,
+      exact: true,
+      activeOn: /^\/manage\/complaints\//,
+    },
     {
       label: 'Resolve first',
       href: '/manage/resolve-first',
@@ -73,6 +81,7 @@ function managerItems(extra: NavItem[] = []): NavItem[] {
       href: '/complaints',
       icon: ClipboardList,
       exact: true,
+      activeOn: /^\/complaints\/(?!new$)/,
       group: REPORTING_GROUP,
     },
     { ...boardItem, group: REPORTING_GROUP },
@@ -88,6 +97,7 @@ export const navItems: Record<NavVariant, NavItem[]> = {
       href: '/complaints',
       icon: ClipboardList,
       exact: true,
+      activeOn: /^\/complaints\/(?!new$)/,
     },
     boardItem,
     notificationsItem,
@@ -95,7 +105,7 @@ export const navItems: Record<NavVariant, NavItem[]> = {
   manage: managerItems(),
   superuser: managerItems([
     {
-      label: 'Departments',
+      label: 'Departments and staff',
       href: '/manage/departments',
       icon: Building2,
       group: SETTINGS_GROUP,

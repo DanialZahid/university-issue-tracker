@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { CircleAlert, Loader2, Save } from 'lucide-react';
+import { CircleAlert, Loader2, Save, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ManageActionState } from '@/actions/manage';
 import { Button } from '@/ui/common/button';
@@ -39,6 +39,7 @@ type Props = {
   description: string;
   action: Action;
   submitLabel: string;
+  submitIcon?: LucideIcon;
   children: ReactNode;
 };
 
@@ -48,6 +49,7 @@ const idle: ManageActionState = { status: 'idle' };
 function AdminForm({
   action,
   submitLabel,
+  submitIcon: SubmitIcon = Save,
   onDone,
   children,
 }: Omit<
@@ -81,7 +83,7 @@ function AdminForm({
       )}
       <DialogFooter>
         <Button type='submit' disabled={pending}>
-          {pending ? <Loader2 className='animate-spin' /> : <Save />}
+          {pending ? <Loader2 className='animate-spin' /> : <SubmitIcon />}
           {pending ? 'Saving...' : submitLabel}
         </Button>
       </DialogFooter>

@@ -8,6 +8,7 @@ import {
   markAllNotificationsReadNow,
 } from '@/actions/notifications';
 import { Button } from '@/ui/common/button';
+import { announceNotificationsChanged } from './changed-event';
 
 export function MarkAllReadButton() {
   const [pending, startTransition] = useTransition();
@@ -20,6 +21,7 @@ export function MarkAllReadButton() {
       onClick={() =>
         startTransition(async () => {
           await markAllNotificationsReadNow();
+          announceNotificationsChanged();
           toast.success('All caught up.');
         })
       }
@@ -41,6 +43,7 @@ export function ArchiveAllReadButton() {
       onClick={() =>
         startTransition(async () => {
           await archiveAllReadNotificationsNow();
+          announceNotificationsChanged();
           toast.success('Archived the read ones.');
         })
       }

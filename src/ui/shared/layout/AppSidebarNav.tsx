@@ -34,9 +34,10 @@ function NavMenu({
   return (
     <SidebarMenu>
       {items.map((item) => {
-        const isActive = item.exact
-          ? pathname === item.href
-          : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive =
+          pathname === item.href ||
+          (!item.exact && pathname.startsWith(`${item.href}/`)) ||
+          item.activeOn?.test(pathname) === true;
 
         return (
           <SidebarMenuItem key={item.href}>

@@ -42,6 +42,7 @@ function crumbsFor(pathname: string, back: string | null): Crumb[] {
   }
 
   if (parts[0] === 'board') return [{ label: 'Campus issue board' }];
+  if (parts[0] === 'notifications') return [{ label: 'Notifications' }];
 
   return [];
 }
