@@ -1,0 +1,2 @@
+# Keep every text file LF, on every machine
+* text=auto eol=lf
