@@ -22,6 +22,7 @@ import {
 } from '@/actions/complaint';
 import { suggestFields, type FieldSuggestion } from '@/actions/suggest';
 import { detectCategory } from '@/automation/category-detection';
+import { hasEmergency } from '@/automation/emergency';
 import { detectRoom } from '@/automation/room-detection';
 import {
   LIMITS,
@@ -235,7 +236,10 @@ function FormBody({
       clearTimeout(timer);
     };
   }, [aiReady, aiKey, title, aiDescription]);
-  const aiValue = aiReady ? ai : null;
+  // The AI may not have seen a short description, so an emergency phrase keeps
+  // the rules in charge.
+  const aiValue =
+    aiReady && !hasEmergency(`${title} ${description}`) ? ai : null;
   const suggestedBy = 'Suggested from your text. You can change it.';
 
   const ruleCategoryId =
@@ -255,18 +259,16 @@ function FormBody({
   const priority =
     aiValue?.priority ?? detectPriority(title, description, categoryName);
 
-  const suggestedRoom = aiValue
-    ? (aiValue.room ?? '')
-    : (detectRoom(title, description) ?? '');
+  // A place or room named in the text wins over the AI, as it does on save.
+  const suggestedRoom = detectRoom(title, description) ?? aiValue?.room ?? '';
   const roomDetail = manualRoom ?? suggestedRoom;
 
-  const suggestedLocationName = aiValue
-    ? aiValue.location
-    : detectLocation(
-        title,
-        description,
-        locations.map((l) => l.name),
-      );
+  const suggestedLocationName =
+    detectLocation(
+      title,
+      description,
+      locations.map((l) => l.name),
+    ) ?? aiValue?.location;
   const suggestedLocationId =
     locations.find((l) => l.name === suggestedLocationName)?.id ?? '';
   const locationId = manualLocationId ?? suggestedLocationId;

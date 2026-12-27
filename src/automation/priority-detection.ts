@@ -21,6 +21,7 @@ const HIGH_WORDS = [
   'tomorrow',
   'deadline',
   'no power',
+  'no electricity',
   'power outage',
   'no water',
   'leak',
@@ -56,7 +57,6 @@ const SPELLINGS: [RegExp, string][] = [
 const LOW_WORDS = [
   'suggestion',
   'suggest',
-  'request',
   'minor',
   'cosmetic',
   'paint',

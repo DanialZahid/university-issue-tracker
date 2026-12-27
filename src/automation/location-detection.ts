@@ -19,6 +19,9 @@ const BLOCK = /(?<![a-z0-9])block[\s-]?([abc])(?![a-z0-9])/i;
 // building A (capital letter only, so "building a fence" is ignored)
 const BUILDING = /(?<![A-Za-z0-9])[Bb]uilding[\s-]?([ABC])(?![A-Za-z0-9])/;
 
+// lab 4, C-Lab 04, clab4: numbered labs are the computer labs.
+const NUMBERED_LAB = /(?<![a-z0-9])(?:c[\s-]?)?lab[\s-]?\d{1,2}(?!\d)/i;
+
 type Hit = { index: number; name: string };
 
 function findIn(text: string, names: string[]): Hit | null {
@@ -36,6 +39,8 @@ function findIn(text: string, names: string[]): Hit | null {
       if (m) consider(m.index, name);
     }
   }
+  const lab = NUMBERED_LAB.exec(text);
+  if (lab) consider(lab.index, 'Computer Labs');
   for (const rx of [BLOCK, BUILDING]) {
     const m = rx.exec(text);
     const letter = m?.[1]?.toUpperCase();
