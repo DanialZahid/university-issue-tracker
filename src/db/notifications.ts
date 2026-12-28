@@ -1,6 +1,8 @@
 import 'server-only';
+import { after } from 'next/server';
 import { prisma } from '@/db/client';
 import { UserRole, type NotificationType } from '@/generated/prisma/enums';
+import { emailNotifications } from '@/email/notifications';
 
 type NewNotification = {
   userId: string;
@@ -19,6 +21,8 @@ export async function notify(entries: NewNotification[]) {
   } catch (err) {
     console.error('Failed to create notifications', err);
   }
+  // Sent after the response, so the user never waits on the email service.
+  after(() => emailNotifications(entries));
 }
 
 // Used after the real action is saved, so a failed lookup must not throw.
