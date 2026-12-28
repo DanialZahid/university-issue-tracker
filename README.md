@@ -110,7 +110,7 @@ Safety complaints are never shown to other users. Others see only the title, sta
 
 ## AI features
 
-An optional layer, turned on with `AI_FEATURES=on`, and off on the live app. It suggests category and priority, drafts a clearer description on request, and writes a one-line summary for department heads. If it is off or fails, the smart features above take over. Email addresses, IDs, and phone numbers are removed from text before it is sent to the model. Names are not detected.
+An optional layer, turned on with `AI_FEATURES=on`. It suggests category and priority, drafts a clearer description on request, and writes a one-line summary for department heads. If it is off or fails, the smart features above take over. Email addresses, IDs, and phone numbers are removed from text before it is sent to the model.
 
 ## Roles
 
