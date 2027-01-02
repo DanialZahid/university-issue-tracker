@@ -49,6 +49,7 @@ Campus issues (a broken AC, a projector that doesn't work, a timetable clash) ar
 - Add an update, answer a request for more information, or withdraw a complaint.
 - Campus issue board of open issues, without names or descriptions. "Affected too" marks an issue as shared.
 - In-app notifications with a bell, an inbox, and an archive.
+- Email notifications with the complaint details and a link, for submitters and department heads.
 
 ### For department heads and the superuser
 
@@ -401,6 +402,7 @@ flowchart TB
     N -- "upload token" --> B
     N -- "Prisma" --> D[("PostgreSQL on Neon")]
     N -. "optional AI features" .-> G["Gemini"]
+    N -. "notification emails" .-> M["Google Apps Script"]
 ```
 
 Smart features run in two places: in the browser for live suggestions, and in the server actions for the values that are saved.
@@ -417,12 +419,15 @@ Smart features run in two places: in the browser for live suggestions, and in th
 | Image storage  | Vercel Blob                                      |
 | Validation     | Zod                                              |
 | AI (optional)  | Gemini                                           |
+| Email          | Google Apps Script (MailApp)                     |
 | Hosting        | Vercel                                           |
 
 ## Project structure
 
 | Folder            | Contents                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------ |
+| `public/`         | Images used in notification emails                                                         |
+| `research/`       | Machine learning baselines and results for the research work                               |
 | `docs/`           | Diagram images and wireframes                                                              |
 | `prisma/`         | Database schema (split into files) and migrations                                          |
 | `scripts/`        | Reference data, synthetic demo data, and cleanup scripts                                   |
@@ -431,6 +436,7 @@ Smart features run in two places: in the browser for live suggestions, and in th
 | `src/app/`        | Pages and routes (App Router), including the image upload route                            |
 | `src/automation/` | Smart features: category, priority, room, location, department routing, and similar issues |
 | `src/db/`         | Database queries                                                                           |
+| `src/email/`      | Notification emails and the Google Apps Script that sends them                             |
 | `src/schemas/`    | Input validation                                                                           |
 | `src/ui/common/`  | Base UI components                                                                         |
 | `src/ui/shared/`  | Complaint, department, and layout components                                               |
@@ -465,6 +471,9 @@ Requirements: Node.js 24, a PostgreSQL database (Neon works), a Clerk applicatio
    | `BLOB_READ_WRITE_TOKEN`                        | Vercel Blob token for image uploads                 |
    | `GEMINI_API_KEY`                               | Gemini API key for the AI layer (optional)          |
    | `AI_FEATURES`                                  | `on` enables the AI features (optional)             |
+   | `EMAIL_SCRIPT_URL`                             | Apps Script web app URL (optional, for email)       |
+   | `EMAIL_SCRIPT_SECRET`                          | Secret shared with the script (optional)            |
+   | `APP_URL`                                      | Site address used in email links (optional)         |
 
 3. Apply migrations, generate the client, and load reference data:
    ```bash
@@ -477,7 +486,8 @@ Requirements: Node.js 24, a PostgreSQL database (Neon works), a Clerk applicatio
    npm run db:seed:demo -- --count 5000
    ```
    Remove it again with `npm run db:seed:clear` (only synthetic rows are deleted).
-5. Start the app:
+5. Optional, for email: create a Google Apps Script project from `src/email/apps-script.gs`, add a `SECRET` script property, and deploy it as a web app that runs as you, with access set to "Anyone".
+6. Start the app:
    ```bash
    npm run dev
    ```
@@ -499,23 +509,23 @@ Work is planned in eight two-week sprints. Live progress, issues, and dates are 
 
 ## Roadmap
 
-| Feature                                                         | Status  |
-| --------------------------------------------------------------- | ------- |
-| Similar open issues shown while typing a complaint              | Done    |
-| Image attachments with camera data and reused-image checks      | Done    |
-| Photo date and device check                                     | Done    |
-| Insights page with period reports                               | Done    |
-| Possible duplicates flagged and linked                          | Done    |
-| Campus issue board                                              | Done    |
-| "Affected too" votes with automatic priority escalation         | Done    |
-| Submitter updates, withdrawal, and visible replies              | Done    |
-| Request more information from the submitter                     | Done    |
-| Departments, staff, categories, locations, and roles management | Done    |
-| Staff workload and least-loaded assignment                      | Done    |
-| Resolve-first queue                                             | Done    |
-| In-app notifications                                            | Done    |
-| AI description drafting and category and priority suggestion    | Done    |
-| Email notifications                                             | Planned |
+| Feature                                                         | Status |
+| --------------------------------------------------------------- | ------ |
+| Similar open issues shown while typing a complaint              | Done   |
+| Image attachments with camera data and reused-image checks      | Done   |
+| Photo date and device check                                     | Done   |
+| Insights page with period reports                               | Done   |
+| Possible duplicates flagged and linked                          | Done   |
+| Campus issue board                                              | Done   |
+| "Affected too" votes with automatic priority escalation         | Done   |
+| Submitter updates, withdrawal, and visible replies              | Done   |
+| Request more information from the submitter                     | Done   |
+| Departments, staff, categories, locations, and roles management | Done   |
+| Staff workload and least-loaded assignment                      | Done   |
+| Resolve-first queue                                             | Done   |
+| In-app notifications                                            | Done   |
+| AI description drafting and category and priority suggestion    | Done   |
+| Email notifications                                             | Done   |
 
 ## License
 
