@@ -1,54 +1,45 @@
 import 'server-only';
 
-const ENDPOINT = 'https://api.mailjet.com/v3.1/send';
-const SENDER_NAME = 'University Complaint and Issue Tracking Platform';
+import { PLATFORM_NAME } from '@/email/template';
 
 export type Email = {
   to: { email: string; name: string };
   subject: string;
   text: string;
+  html: string;
 };
 
-// Email is off until all three variables are set.
+// Email is off until both variables are set.
 export function emailSettings() {
-  const apiKey = process.env['MAILJET_API_KEY'];
-  const secretKey = process.env['MAILJET_SECRET_KEY'];
-  const from = process.env['EMAIL_FROM'];
-  return apiKey && secretKey && from ? { apiKey, secretKey, from } : null;
+  const url = process.env['EMAIL_SCRIPT_URL'];
+  const secret = process.env['EMAIL_SCRIPT_SECRET'];
+  return url && secret ? { url, secret } : null;
 }
 
-export async function sendEmail({ to, subject, text }: Email) {
+// Sends through the Google Apps Script web app in apps-script.gs.
+export async function sendEmail({ to, subject, text, html }: Email) {
   const settings = emailSettings();
   if (!settings) return;
 
-  const credentials = Buffer.from(
-    `${settings.apiKey}:${settings.secretKey}`,
-  ).toString('base64');
-
-  const response = await fetch(ENDPOINT, {
+  const response = await fetch(settings.url, {
     method: 'POST',
-    headers: {
-      authorization: `Basic ${credentials}`,
-      'content-type': 'application/json',
-    },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      Messages: [
-        {
-          From: { Email: settings.from, Name: SENDER_NAME },
-          To: [{ Email: to.email, Name: to.name }],
-          Subject: subject,
-          TextPart: text,
-          TrackOpens: 'disabled',
-          TrackClicks: 'disabled',
-        },
-      ],
+      secret: settings.secret,
+      to: to.email,
+      subject,
+      text,
+      html,
+      name: PLATFORM_NAME,
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(20000),
   });
 
-  if (!response.ok) {
+  // The script answers 200 even when it fails, so the body decides.
+  const body = await response.text();
+  if (!response.ok || body !== 'sent') {
     throw new Error(
-      `Mailjet returned ${response.status}: ${await response.text()}`,
+      `Email script returned ${response.status}: ${body.slice(0, 200)}`,
     );
   }
 }
